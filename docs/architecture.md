@@ -106,3 +106,8 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 ## Streaming perception pipeline
 
 `oracle.pipeline` composes the video decoder, a `Detector`, frame-level observation validation, and the centroid tracker. It streams one `ProcessedFrame` at a time rather than retaining an entire video in memory. Every decoded frame, including frames with zero detections, reaches the tracker so missed-frame and expiration rules remain meaningful. The `video track-color` CLI exposes the HSV baseline and emits newline-delimited JSON observations plus a final aggregate summary.
+
+
+## Image-plane kinematics
+
+`ImageKinematicsEstimator` derives per-track center, velocity, and acceleration from timestamped track observations. Units remain px, px/s, and px/s². It skips temporarily missed tracks and uses elapsed observation time on reacquisition. These measurements must not be interpreted as world-space physical quantities until camera calibration, perspective handling, and scene scale are available.
