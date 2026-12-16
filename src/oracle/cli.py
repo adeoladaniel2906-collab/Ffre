@@ -232,9 +232,14 @@ def main() -> int:
                 model.advance(item, args.target_time) for item in world.objects
             )
             metadata = dict(world.metadata)
+            prediction_parameters = {
+                "target_timestamp_s": args.target_time,
+                "default_acceleration_mps2": list(args.default_acceleration),
+            }
             metadata.update({
                 "prediction_model": model.name,
                 "source_timestamp_s": world.timestamp_s,
+                "prediction_parameters": prediction_parameters,
             })
             predicted_world = WorldState(
                 timestamp_s=args.target_time,
@@ -243,6 +248,7 @@ def main() -> int:
             )
             print(json.dumps({
                 "model": model.name,
+                "parameters": prediction_parameters,
                 "assumptions": [
                     "Acceleration is constant over the prediction interval.",
                     "Motion remains in each object's source coordinate frame.",
@@ -292,6 +298,15 @@ def main() -> int:
             )
             print(json.dumps({
                 "model": result.model_name,
+                "parameters": {
+                    "initial_height_m": args.height,
+                    "initial_vertical_velocity_mps": args.vertical_velocity,
+                    "gravity_mps2": args.gravity,
+                    "sphere_radius_m": args.radius,
+                    "restitution": args.restitution,
+                    "duration_s": args.duration,
+                    "step_s": args.step,
+                },
                 "states": [asdict(state) for state in result.states],
                 "contact_events": [asdict(event) for event in result.contact_events],
                 "summary": {
