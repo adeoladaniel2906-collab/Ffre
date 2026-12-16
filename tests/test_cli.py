@@ -117,3 +117,51 @@ def test_bounce_simulation_cli_runs_and_reports_contact(monkeypatch, capsys) -> 
     assert output["summary"]["sample_count"] == 3
     assert output["summary"]["contact_count"] == 1
     assert output["states"][1]["velocity_mps"][1] > 0
+
+
+def test_inspect_cli_validates_full_world_state_document(tmp_path, monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    path = tmp_path / "world.json"
+    path.write_text(
+        json.dumps({
+            "timestamp_s": 1.0,
+            "objects": [{
+                "object_id": "ball-1",
+                "label": "ball",
+                "timestamp_s": 1.0,
+                "position_m": [0.0, 1.0, 0.0],
+                "velocity_mps": [0.0, -1.0, 0.0],
+            }],
+            "metadata": {"experiment": "drop-test"},
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["oracle", "inspect", str(path)])
+    from oracle.cli import main
+
+    assert main() == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output == {
+        "status": "valid",
+        "timestamp_s": 1.0,
+        "object_count": 1,
+        "coordinate_frame": "world",
+    }
+
+
+def test_inspect_cli_rejects_invalid_object_state(tmp_path, monkeypatch, capsys) -> None:
+    import sys
+
+    path = tmp_path / "invalid-world.json"
+    path.write_text(
+        '{"timestamp_s": 1.0, "objects": [{"object_id": "ball-1", '
+        '"label": "ball", "timestamp_s": 1.0, "position_m": [0, 1]}]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["oracle", "inspect", str(path)])
+    from oracle.cli import main
+
+    assert main() == 2
+    assert "three coordinates" in capsys.readouterr().err
