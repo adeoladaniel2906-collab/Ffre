@@ -299,6 +299,7 @@ def test_predict_cli_advances_world_state(tmp_path, monkeypatch, capsys) -> None
     assert output["model"] == "constant_acceleration"
     assert output["parameters"]["target_timestamp_s"] == 2.0
     assert output["parameters"]["default_acceleration_mps2"] == [0.0, 0.0, 0.0]
+    assert predicted["schema_version"] == 1
     assert predicted["timestamp_s"] == 2.0
     assert predicted["objects"][0]["position_m"] == [0.0, 5.0, 0.0]
     assert predicted["objects"][0]["velocity_mps"] == [0.0, 3.0, 0.0]
