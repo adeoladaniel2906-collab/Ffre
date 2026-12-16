@@ -32,7 +32,7 @@ def test_yolo_detector_preprocesses_and_decodes_letterboxed_image() -> None:
     output = np.asarray(
         [[
             [320, 322, 100],
-            [320, 322, 100],
+            [320, 322, 400],
             [100, 100, 100],
             [100, 100, 100],
             [0.9, 0.8, 0.1],
