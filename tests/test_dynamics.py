@@ -1,0 +1,47 @@
+import pytest
+
+from oracle.dynamics import ConstantAccelerationModel, simulate
+from oracle.models import ObjectState
+
+
+def test_constant_velocity_prediction() -> None:
+    state = ObjectState("ball", "ball", 0.0, (0.0, 0.0, 0.0), (2.0, 0.0, 0.0))
+    prediction = ConstantAccelerationModel().predict(state, 3.0)
+    assert prediction.predicted_position_m == (6.0, 0.0, 0.0)
+
+
+def test_constant_acceleration_prediction() -> None:
+    state = ObjectState(
+        "ball", "ball", 0.0, (0.0, 10.0, 0.0),
+        (0.0, 0.0, 0.0), (0.0, -9.81, 0.0),
+    )
+    prediction = ConstantAccelerationModel().predict(state, 2.0)
+    assert prediction.predicted_position_m == pytest.approx((0.0, -9.62, 0.0))
+
+
+def test_advance_updates_velocity_and_time() -> None:
+    state = ObjectState("ball", "ball", 1.0, (0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    result = ConstantAccelerationModel((0.0, -10.0, 0.0)).advance(state, 2.0)
+    assert result.timestamp_s == 2.0
+    assert result.position_m == pytest.approx((1.0, -5.0, 0.0))
+    assert result.velocity_mps == pytest.approx((1.0, -10.0, 0.0))
+
+
+def test_simulation_includes_initial_and_final_states() -> None:
+    initial = ObjectState("ball", "ball", 0.0, (0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    result = simulate(initial, duration_s=2.0, step_s=0.5)
+    assert len(result.states) == 5
+    assert result.states[-1].timestamp_s == 2.0
+    assert result.states[-1].position_m == pytest.approx((2.0, 0.0, 0.0))
+
+
+def test_simulation_rejects_non_integral_step_count() -> None:
+    initial = ObjectState("ball", "ball", 0.0, (0.0, 0.0, 0.0))
+    with pytest.raises(ValueError, match="exact multiple"):
+        simulate(initial, duration_s=1.0, step_s=0.3)
+
+
+def test_prediction_rejects_past_timestamp() -> None:
+    initial = ObjectState("ball", "ball", 1.0, (0.0, 0.0, 0.0))
+    with pytest.raises(ValueError, match="later"):
+        ConstantAccelerationModel().predict(initial, 0.0)
