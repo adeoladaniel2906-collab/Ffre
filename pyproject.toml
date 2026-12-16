@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A modular platform for observation-grounded world modeling and predictive simulation"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "ORACLE contributors" }]
 dependencies = []
 
@@ -29,6 +29,9 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F"]
 
 [tool.mypy]
 python_version = "3.11"
