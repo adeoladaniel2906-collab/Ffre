@@ -20,6 +20,16 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("doctor", help="Check the core installation")
     inspect_parser = subparsers.add_parser("inspect", help="Validate a world-state JSON document")
     inspect_parser.add_argument("file", help="Path to a world-state JSON document")
+    simulate_parser = subparsers.add_parser("simulate", help="Run a deterministic physics experiment")
+    simulate_commands = simulate_parser.add_subparsers(dest="simulation_command")
+    bounce = simulate_commands.add_parser("bounce", help="Simulate a sphere bouncing on a floor")
+    bounce.add_argument("--height", type=float, default=2.0)
+    bounce.add_argument("--vertical-velocity", type=float, default=0.0)
+    bounce.add_argument("--gravity", type=float, default=-9.81)
+    bounce.add_argument("--radius", type=float, default=0.1)
+    bounce.add_argument("--restitution", type=float, default=0.8)
+    bounce.add_argument("--duration", type=float, default=2.0)
+    bounce.add_argument("--step", type=float, default=1 / 60)
     video_parser = subparsers.add_parser("video", help="Inspect and decode video files")
     video_commands = video_parser.add_subparsers(dest="video_command")
     video_inspect = video_commands.add_parser("inspect", help="Report video stream metadata")
@@ -65,6 +75,43 @@ def main() -> int:
             }, indent=2))
             return 0
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            print(f"oracle: {exc}", file=sys.stderr)
+            return 2
+
+    if args.command == "simulate" and args.simulation_command == "bounce":
+        try:
+            from oracle.contacts import Plane
+            from oracle.dynamics import ConstantAccelerationModel, simulate_sphere_plane
+            from oracle.models import ObjectState
+
+            initial = ObjectState(
+                object_id="sphere-1",
+                label="sphere",
+                timestamp_s=0.0,
+                position_m=(0.0, args.height, 0.0),
+                velocity_mps=(0.0, args.vertical_velocity, 0.0),
+            )
+            result = simulate_sphere_plane(
+                initial,
+                radius_m=args.radius,
+                plane=Plane((0.0, 0.0, 0.0), (0.0, 1.0, 0.0)),
+                duration_s=args.duration,
+                step_s=args.step,
+                restitution=args.restitution,
+                model=ConstantAccelerationModel((0.0, args.gravity, 0.0)),
+            )
+            print(json.dumps({
+                "model": result.model_name,
+                "states": [asdict(state) for state in result.states],
+                "contact_events": [asdict(event) for event in result.contact_events],
+                "summary": {
+                    "sample_count": len(result.states),
+                    "contact_count": len(result.contact_events),
+                    "final_timestamp_s": result.states[-1].timestamp_s,
+                },
+            }, indent=2))
+            return 0
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
 
