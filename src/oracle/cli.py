@@ -6,6 +6,7 @@ import argparse
 from dataclasses import asdict
 import json
 import sys
+from math import isfinite
 
 from oracle import __version__
 from oracle.models import ObjectState, WorldState
@@ -157,6 +158,8 @@ def main() -> int:
             from oracle.dynamics import ConstantAccelerationModel
 
             world = _load_world_state(args.file)
+            if not isfinite(args.target_time) or args.target_time <= world.timestamp_s:
+                raise ValueError("Target time must be finite and later than the source snapshot")
             model = ConstantAccelerationModel(
                 tuple(args.default_acceleration)
             )
