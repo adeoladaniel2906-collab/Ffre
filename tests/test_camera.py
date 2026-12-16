@@ -1,6 +1,6 @@
 import pytest
 
-from oracle.camera import CameraIntrinsics, CameraModel
+from oracle.camera import CameraIntrinsics, CameraModel, RigidTransform3D
 
 
 def camera() -> CameraModel:
@@ -38,9 +38,6 @@ def test_back_projection_requires_positive_depth() -> None:
 def test_intrinsics_reject_non_positive_focal_length() -> None:
     with pytest.raises(ValueError, match="positive"):
         CameraIntrinsics(0.0, 800.0, 320.0, 240.0, 640, 480)
-
-
-from oracle.camera import RigidTransform3D
 
 
 def test_rigid_transform_maps_local_point_into_world_frame() -> None:
