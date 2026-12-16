@@ -212,3 +212,10 @@ oracle simulate pair --a-position 0 0 0 --a-velocity 1 0 0 --b-position 1.5 0 0 
 ```
 
 The command records both trajectories, pair-contact impulses, and all initial parameters in JSON. The shared acceleration defaults to zero; set `--acceleration AX AY AZ` to apply a constant acceleration to both spheres.
+
+
+## Project policies
+
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [MIT license](LICENSE)
