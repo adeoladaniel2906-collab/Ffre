@@ -24,6 +24,17 @@ def build_parser() -> argparse.ArgumentParser:
     video_commands = video_parser.add_subparsers(dest="video_command")
     video_inspect = video_commands.add_parser("inspect", help="Report video stream metadata")
     video_inspect.add_argument("file", help="Path to a video file")
+    video_track = video_commands.add_parser(
+        "track-color", help="Detect and track a configured HSV colour through a video"
+    )
+    video_track.add_argument("file", help="Path to a video file")
+    video_track.add_argument("--hsv-lower", nargs=3, type=int, default=(0, 120, 70),
+                             metavar=("H", "S", "V"))
+    video_track.add_argument("--hsv-upper", nargs=3, type=int, default=(10, 255, 255),
+                             metavar=("H", "S", "V"))
+    video_track.add_argument("--label", default="coloured-object")
+    video_track.add_argument("--min-area", type=float, default=100.0)
+    video_track.add_argument("--stride", type=int, default=1)
     return parser
 
 
@@ -54,6 +65,55 @@ def main() -> int:
             }, indent=2))
             return 0
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            print(f"oracle: {exc}", file=sys.stderr)
+            return 2
+
+    if args.command == "video" and args.video_command == "track-color":
+        try:
+            from oracle.perception import HSVColorDetector, HSVRange
+            from oracle.pipeline import analyze_video
+
+            detector = HSVColorDetector(
+                HSVRange(tuple(args.hsv_lower), tuple(args.hsv_upper)),
+                label=args.label,
+                min_area_px=args.min_area,
+            )
+            frame_count = 0
+            detection_count = 0
+            track_ids: set[str] = set()
+            for result in analyze_video(args.file, detector, stride=args.stride):
+                frame_count += 1
+                detection_count += len(result.observation.objects)
+                track_ids.update(track.track_id for track in result.tracks)
+                print(json.dumps({
+                    "frame_index": result.observation.frame_index,
+                    "timestamp_s": result.observation.timestamp_s,
+                    "detections": [
+                        {
+                            "label": item.label,
+                            "confidence": item.confidence,
+                            "bbox": asdict(item.bbox),
+                        }
+                        for item in result.observation.objects
+                    ],
+                    "tracks": [
+                        {
+                            "track_id": track.track_id,
+                            "label": track.label,
+                            "missed_frames": track.missed_frames,
+                        }
+                        for track in result.tracks
+                    ],
+                }))
+            print(json.dumps({
+                "summary": {
+                    "processed_frames": frame_count,
+                    "detections": detection_count,
+                    "unique_track_ids": len(track_ids),
+                }
+            }))
+            return 0
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
 
