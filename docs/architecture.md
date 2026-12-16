@@ -146,3 +146,6 @@ The `oracle inspect` command constructs validated domain objects from JSON rathe
 
 
 The `oracle evaluate` command loads both files through the same domain validation path as `oracle inspect`, then emits position-error metrics and unmatched IDs. It refuses to compare snapshots with incompatible timestamps or coordinate frames.
+
+
+The `oracle predict` command advances each object in a validated world snapshot with the constant-acceleration model. It emits a new timestamped snapshot, model name, and assumptions without modifying the source document. The target timestamp must be later than the source snapshot, including when the world contains no objects.
