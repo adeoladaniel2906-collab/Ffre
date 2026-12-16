@@ -119,3 +119,17 @@ def test_detection_back_projection_rejects_center_outside_image() -> None:
     )
     with pytest.raises(ValueError, match="outside"):
         back_project_observation(detection, "ball-1", 0.0, 2.0, camera(), pose)
+
+
+def test_rigid_transform_rejects_invalid_translation_and_point_dimensions() -> None:
+    with pytest.raises(ValueError, match="three coordinates"):
+        RigidTransform3D(
+            rotation=((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+            translation_m=(0.0, 0.0),  # type: ignore[arg-type]
+        )
+    identity = RigidTransform3D(
+        rotation=((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+        translation_m=(0.0, 0.0, 0.0),
+    )
+    with pytest.raises(ValueError, match="three finite coordinates"):
+        identity.transform_point((1.0, 2.0))  # type: ignore[arg-type]
