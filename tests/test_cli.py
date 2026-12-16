@@ -427,8 +427,11 @@ def test_inspect_cli_rejects_unsupported_schema_version(tmp_path, monkeypatch, c
     assert "Unsupported world-state schema version" in capsys.readouterr().err
 
 
-def test_doctor_reports_optional_dependency_availability(capsys) -> None:
+def test_doctor_reports_optional_dependency_availability(monkeypatch, capsys) -> None:
     import json
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["oracle", "doctor"])
     from oracle.cli import main
 
     assert main() == 0
