@@ -126,8 +126,6 @@ def main() -> int:
 
     if args.command == "inspect":
         try:
-            with open(args.file, encoding="utf-8") as stream:
-                document = json.load(stream)
             world = _load_world_state(args.file)
             coordinate_frame = (
                 world.objects[0].coordinate_frame if world.objects else None
@@ -161,8 +159,6 @@ def main() -> int:
         try:
             from oracle.contacts import Plane
             from oracle.dynamics import ConstantAccelerationModel, simulate_sphere_plane
-            from oracle.models import ObjectState
-
             initial = ObjectState(
                 object_id="sphere-1",
                 label="sphere",
