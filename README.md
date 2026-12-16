@@ -95,3 +95,6 @@ The pipeline also reports image-plane object centers, velocity, and acceleration
 
 
 For calibrated setups, `RigidTransform3D` maps camera-local 3D points into a world coordinate frame and back. It validates a proper orthonormal rotation and metric translation. This is a pose transform, not an automatic camera-pose estimator; calibration data must come from a measured or calibrated setup.
+
+
+The physics baseline also includes a fixed-step sphere-versus-plane experiment through `simulate_sphere_plane`. It combines constant-acceleration integration, penetration correction, and a frictionless restitution impulse, returning the sampled states and contact events. Use small time steps: this baseline does not implement continuous collision detection or rotational dynamics.
