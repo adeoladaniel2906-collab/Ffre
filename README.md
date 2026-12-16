@@ -28,7 +28,7 @@ ORACLE is a modular world-understanding and simulation system. It is designed to
 
 ## Current status
 
-The implemented foundation includes validated domain models, constant-acceleration dynamics, prediction evaluation, sphere-plane contact mechanics, pinhole camera geometry, and a deterministic centroid tracker. The optional OpenCV video adapter can inspect a file and extract timestamped frames without making OpenCV a core dependency. General object detection, robust tracking in crowded footage, camera calibration, and metric 3D reconstruction remain future work.
+The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, and prediction evaluation. The core remains dependency-free; OpenCV and NumPy are optional. General semantic recognition, automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
 
 ## Development
 
@@ -55,9 +55,13 @@ oracle video inspect path/to/video.mp4
 src/oracle/
   models.py       # Core typed world-state contracts
   video.py        # Optional OpenCV video ingestion
-  camera.py       # Pinhole camera geometry
+  camera.py       # Pinhole projection and calibrated frame transforms
+  perception.py   # Detector contract and HSV baseline
+  pipeline.py     # Streaming video-to-track pipeline
   tracking.py     # Baseline multi-object association
-  dynamics.py     # Deterministic motion models
+  image_motion.py # Image-plane kinematics
+  kinematics.py   # World-space kinematics
+  dynamics.py     # Deterministic motion and sphere simulation
   contacts.py     # Sphere-plane contact mechanics
   evaluation.py   # Prediction error metrics
   cli.py          # Command-line interface
