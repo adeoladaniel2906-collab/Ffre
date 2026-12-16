@@ -128,4 +128,9 @@ Compare predictions with later observations using two validated world-state file
 oracle evaluate predicted.json observed.json
 ```
 
-The report includes matched-object count, mean position error, RMSE, maximum error, and unmatched IDs. Comparisons are rejected when timestamps or coordinate frames do not agree.
+The report includes matched-object count, mean position error, RMSE, maximum error, and unmatched IDs. Comparisons are rejected when timestamps or coordinate frames do not agree. A runnable fixture pair is included in `examples/`:
+
+```bash
+oracle inspect examples/predicted_world.json
+oracle evaluate examples/predicted_world.json examples/observed_world.json
+```
