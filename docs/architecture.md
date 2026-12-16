@@ -121,3 +121,8 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 ## Coupled sphere-plane simulation
 
 `simulate_sphere_plane` composes the constant-acceleration integrator with the static-plane contact solver. Each fixed time step advances the sphere, resolves penetration and normal velocity, then records the resulting state and any contact event. The solver is frictionless and translational; discrete sampling can miss fast collisions at large time steps. Continuous collision detection, angular motion, and multi-body contacts are not claimed.
+
+
+## Observation-to-world conversion
+
+`back_project_observation` uses the center of a tracked bounding box, calibrated pinhole intrinsics, a known camera-to-world pose, and an explicit optical-depth measurement to produce an `ObjectState` in metres. The function preserves the detector label and confidence and requires a caller-provided persistent object ID. It does not estimate depth from box size or claim monocular metric reconstruction.
