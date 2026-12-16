@@ -1,6 +1,7 @@
 import pytest
 
-from oracle.dynamics import ConstantAccelerationModel, simulate
+from oracle.contacts import Plane
+from oracle.dynamics import ConstantAccelerationModel, simulate, simulate_sphere_plane
 from oracle.models import ObjectState
 
 
@@ -45,3 +46,35 @@ def test_prediction_rejects_past_timestamp() -> None:
     initial = ObjectState("ball", "ball", 1.0, (0.0, 0.0, 0.0))
     with pytest.raises(ValueError, match="later"):
         ConstantAccelerationModel().predict(initial, 0.0)
+
+
+def test_sphere_plane_simulation_records_bounce_and_continues_motion() -> None:
+    initial = ObjectState(
+        "ball",
+        "ball",
+        0.0,
+        (0.0, 0.5, 0.0),
+        (0.0, -2.0, 0.0),
+        (0.0, -9.81, 0.0),
+    )
+    result = simulate_sphere_plane(
+        initial,
+        radius_m=0.5,
+        plane=Plane((0.0, 0.0, 0.0), (0.0, 1.0, 0.0)),
+        duration_s=0.2,
+        step_s=0.1,
+        restitution=1.0,
+    )
+    assert len(result.states) == 3
+    assert len(result.contact_events) == 1
+    assert result.contact_events[0].timestamp_s == pytest.approx(0.1)
+    assert result.states[1].position_m[1] == pytest.approx(0.5)
+    assert result.states[1].velocity_mps[1] > 0
+    assert result.states[-1].position_m[1] > result.states[1].position_m[1]
+
+
+def test_sphere_plane_simulation_rejects_non_integral_steps() -> None:
+    initial = ObjectState("ball", "ball", 0.0, (0.0, 1.0, 0.0))
+    plane = Plane((0.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    with pytest.raises(ValueError, match="exact multiple"):
+        simulate_sphere_plane(initial, 0.5, plane, 1.0, 0.3)
