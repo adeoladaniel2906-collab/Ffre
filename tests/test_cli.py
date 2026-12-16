@@ -305,3 +305,23 @@ def test_predict_cli_rejects_non_future_target(tmp_path, monkeypatch, capsys) ->
 
     assert main() == 2
     assert "later than the source" in capsys.readouterr().err
+
+
+def test_evaluate_cli_rejects_different_empty_snapshot_timestamps(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    import sys
+
+    predicted = tmp_path / "empty-predicted.json"
+    observed = tmp_path / "empty-observed.json"
+    predicted.write_text('{"timestamp_s": 1.0, "objects": []}', encoding="utf-8")
+    observed.write_text('{"timestamp_s": 2.0, "objects": []}', encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["oracle", "evaluate", str(predicted), str(observed)],
+    )
+    from oracle.cli import main
+
+    assert main() == 2
+    assert "share a timestamp" in capsys.readouterr().err
