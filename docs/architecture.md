@@ -134,3 +134,6 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 
 
 Prediction evaluation compares only shared object IDs at the same timestamp and in the same coordinate frame. Unmatched IDs are reported explicitly; coordinate-frame mismatches are rejected rather than producing numerically plausible but physically meaningless errors.
+
+
+The CLI exposes the sphere-plane baseline as `oracle simulate bounce`. It runs without the optional vision extra and emits the full sampled trajectory and contact-event records as JSON, making the deterministic physics core directly inspectable.
