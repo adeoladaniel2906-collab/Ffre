@@ -3,10 +3,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-cv2 = pytest.importorskip("cv2")
-
 from oracle.models import BoundingBox2D, ObjectObservation
 from oracle.perception import Detector, HSVColorDetector, HSVRange
+
+cv2 = pytest.importorskip("cv2")
 
 
 def test_detector_protocol_accepts_a_simple_detector() -> None:
