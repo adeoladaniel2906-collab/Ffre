@@ -103,6 +103,8 @@ class RigidTransform3D:
         values = tuple(value for row in self.rotation for value in row)
         if not all(isfinite(value) for value in values):
             raise ValueError("Rotation values must be finite")
+        if len(self.translation_m) != 3:
+            raise ValueError("Translation must contain exactly three coordinates")
         if not all(isfinite(value) for value in self.translation_m):
             raise ValueError("Translation must be finite")
 
@@ -129,8 +131,8 @@ class RigidTransform3D:
 
     def transform_point(self, point_local_m: Vector3) -> Vector3:
         """Map a local-frame point into world coordinates."""
-        if not all(isfinite(value) for value in point_local_m):
-            raise ValueError("Point must be finite")
+        if len(point_local_m) != 3 or not all(isfinite(value) for value in point_local_m):
+            raise ValueError("Point must contain three finite coordinates")
         return tuple(
             sum(self.rotation[row][column] * point_local_m[column] for column in range(3))
             + self.translation_m[row]
@@ -139,8 +141,8 @@ class RigidTransform3D:
 
     def inverse_transform_point(self, point_world_m: Vector3) -> Vector3:
         """Map a world-frame point into the local frame."""
-        if not all(isfinite(value) for value in point_world_m):
-            raise ValueError("Point must be finite")
+        if len(point_world_m) != 3 or not all(isfinite(value) for value in point_world_m):
+            raise ValueError("Point must contain three finite coordinates")
         relative = tuple(
             point_world_m[index] - self.translation_m[index] for index in range(3)
         )
