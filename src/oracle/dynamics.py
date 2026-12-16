@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import isfinite
 
+from oracle.contacts import Plane, resolve_sphere_plane_contact
 from oracle.models import MotionPrediction, ObjectState
 
 
@@ -110,8 +111,6 @@ def simulate(
         )
         states.append(current)
     return SimulationResult(tuple(states), selected_model.name)
-
-from oracle.contacts import Plane, resolve_sphere_plane_contact
 
 
 @dataclass(frozen=True, slots=True)
