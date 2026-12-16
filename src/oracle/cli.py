@@ -86,7 +86,11 @@ def _world_state_from_document(document: object) -> WorldState:
     if not isinstance(document, dict):
         raise TypeError("Top-level JSON value must be an object")
     schema_version = document.get("schema_version", 1)
-    if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version != 1:
+    if (
+        isinstance(schema_version, bool)
+        or not isinstance(schema_version, int)
+        or schema_version != 1
+    ):
         raise ValueError(f"Unsupported world-state schema version: {schema_version!r}")
     required = {"timestamp_s", "objects"}
     missing = required.difference(document)
