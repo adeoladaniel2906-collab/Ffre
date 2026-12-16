@@ -165,3 +165,19 @@ def test_inspect_cli_rejects_invalid_object_state(tmp_path, monkeypatch, capsys)
 
     assert main() == 2
     assert "three coordinates" in capsys.readouterr().err
+
+
+def test_inspect_cli_rejects_non_string_object_identity(tmp_path, monkeypatch, capsys) -> None:
+    import sys
+
+    path = tmp_path / "bad-identity.json"
+    path.write_text(
+        '{"timestamp_s": 1.0, "objects": [{"object_id": null, '
+        '"label": "ball", "timestamp_s": 1.0, "position_m": [0, 1, 0]}]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["oracle", "inspect", str(path)])
+    from oracle.cli import main
+
+    assert main() == 2
+    assert "must be strings" in capsys.readouterr().err
