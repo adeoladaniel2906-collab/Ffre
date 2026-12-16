@@ -175,3 +175,6 @@ oracle video track-onnx path/to/video.mp4 model.onnx --classes classes.json --st
 ```
 
 `classes.json` must be a JSON array in the exact class-index order used during training/export. The command uses the same streaming tracking and image-motion pipeline as the colour baseline. Its final summary records the model path, class order, input size, thresholds, and stride.
+
+
+World-state JSON documents follow the versioned contract in `schemas/world-state.v1.schema.json`. `schema_version` may be omitted for legacy v1 documents or set to `1`; unknown versions are rejected by the CLI. Runtime validation additionally enforces unique object IDs, matching snapshot timestamps, and a shared coordinate frame, which JSON Schema cannot express across array items.
