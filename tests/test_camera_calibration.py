@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from math import cos, sin
 
-import numpy as np
 import pytest
 
 from oracle.camera import CameraIntrinsics, CameraModel, RigidTransform3D
 from oracle.camera_calibration import estimate_camera_pose
+
+pytest.importorskip("numpy")
+pytest.importorskip("cv2")
 
 
 @pytest.fixture
