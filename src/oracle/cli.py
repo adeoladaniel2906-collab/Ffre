@@ -20,9 +20,13 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("doctor", help="Check the core installation")
     inspect_parser = subparsers.add_parser("inspect", help="Validate a world-state JSON document")
     inspect_parser.add_argument("file", help="Path to a world-state JSON document")
-    simulate_parser = subparsers.add_parser("simulate", help="Run a deterministic physics experiment")
+    simulate_parser = subparsers.add_parser(
+        "simulate", help="Run a deterministic physics experiment"
+    )
     simulate_commands = simulate_parser.add_subparsers(dest="simulation_command")
-    bounce = simulate_commands.add_parser("bounce", help="Simulate a sphere bouncing on a floor")
+    bounce = simulate_commands.add_parser(
+        "bounce", help="Simulate a sphere bouncing on a floor"
+    )
     bounce.add_argument("--height", type=float, default=2.0)
     bounce.add_argument("--vertical-velocity", type=float, default=0.0)
     bounce.add_argument("--gravity", type=float, default=-9.81)
