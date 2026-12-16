@@ -73,3 +73,8 @@ ORACLE analyzes supplied media and structured observations. It does not infer id
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Visual perception baseline
+
+ORACLE exposes a detector protocol and an optional HSV colour-region detector in `oracle.perception`. The baseline accepts uint8 BGR frames, returns bounding-box observations, and reports contour fill ratio as a geometric confidence score. It is intended for controlled, high-contrast footage and synthetic experiments; it is not a general-purpose semantic object recognizer. Install the optional dependencies with `pip install -e '.[vision]'`.
