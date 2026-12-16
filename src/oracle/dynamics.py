@@ -96,10 +96,6 @@ def simulate(
         raise ValueError("Duration must be finite and non-negative")
     if not isfinite(step_s) or step_s <= 0:
         raise ValueError("Step must be finite and positive")
-    if not isfinite(radius_m) or radius_m <= 0:
-        raise ValueError("Sphere radius must be finite and positive")
-    if not isfinite(restitution) or not 0.0 <= restitution <= 1.0:
-        raise ValueError("Restitution must be between 0 and 1")
     steps_float = duration_s / step_s
     steps = round(steps_float)
     if abs(steps_float - steps) > 1e-9:
@@ -150,6 +146,10 @@ def simulate_sphere_plane(
         raise ValueError("Duration must be finite and non-negative")
     if not isfinite(step_s) or step_s <= 0:
         raise ValueError("Step must be finite and positive")
+    if not isfinite(radius_m) or radius_m <= 0:
+        raise ValueError("Sphere radius must be finite and positive")
+    if not isfinite(restitution) or not 0.0 <= restitution <= 1.0:
+        raise ValueError("Restitution must be between 0 and 1")
     steps_float = duration_s / step_s
     steps = round(steps_float)
     if abs(steps_float - steps) > 1e-9:
