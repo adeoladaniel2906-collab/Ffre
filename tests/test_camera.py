@@ -1,6 +1,12 @@
 import pytest
 
-from oracle.camera import CameraIntrinsics, CameraModel, RigidTransform3D
+from oracle.camera import (
+    CameraIntrinsics,
+    CameraModel,
+    RigidTransform3D,
+    back_project_observation,
+)
+from oracle.models import BoundingBox2D, ObjectObservation
 
 
 def camera() -> CameraModel:
@@ -84,3 +90,32 @@ def test_world_projection_and_back_projection_use_camera_pose() -> None:
     pixel = model.project_world(point_world, pose)
     assert pixel == pytest.approx((373.3333333333333, 213.33333333333334))
     assert model.back_project_world(pixel, 3.0, pose) == pytest.approx(point_world)
+
+
+def test_detection_back_projection_creates_metric_world_state() -> None:
+    model = camera()
+    pose = RigidTransform3D(
+        rotation=((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+        translation_m=(1.0, 2.0, 3.0),
+    )
+    detection = ObjectObservation(
+        "ball", 0.95, BoundingBox2D(315.0, 235.0, 325.0, 245.0)
+    )
+    state = back_project_observation(
+        detection, "track-000001", 1.5, 3.0, model, pose
+    )
+    assert state.position_m == pytest.approx((1.0, 2.0, 6.0))
+    assert state.coordinate_frame == "world"
+    assert state.confidence == 0.95
+
+
+def test_detection_back_projection_rejects_center_outside_image() -> None:
+    detection = ObjectObservation(
+        "ball", 0.9, BoundingBox2D(700.0, 10.0, 710.0, 20.0)
+    )
+    pose = RigidTransform3D(
+        rotation=((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+        translation_m=(0.0, 0.0, 0.0),
+    )
+    with pytest.raises(ValueError, match="outside"):
+        back_project_observation(detection, "ball-1", 0.0, 2.0, camera(), pose)
