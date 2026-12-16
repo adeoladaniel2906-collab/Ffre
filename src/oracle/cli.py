@@ -65,6 +65,19 @@ def build_parser() -> argparse.ArgumentParser:
     video_track.add_argument("--label", default="coloured-object")
     video_track.add_argument("--min-area", type=float, default=100.0)
     video_track.add_argument("--stride", type=int, default=1)
+    video_onnx = video_commands.add_parser(
+        "track-onnx", help="Detect and track objects with a YOLOv8-style ONNX model"
+    )
+    video_onnx.add_argument("file", help="Path to a video file")
+    video_onnx.add_argument("model", help="Path to a compatible ONNX model")
+    video_onnx.add_argument("--classes", required=True, help="JSON array of class names")
+    video_onnx.add_argument(
+        "--input-size", nargs=2, type=int, default=(640, 640),
+        metavar=("WIDTH", "HEIGHT"),
+    )
+    video_onnx.add_argument("--confidence", type=float, default=0.25)
+    video_onnx.add_argument("--iou", type=float, default=0.45)
+    video_onnx.add_argument("--stride", type=int, default=1)
     return parser
 
 
@@ -124,6 +137,56 @@ def _world_state_from_document(document: object) -> WorldState:
 def _load_world_state(path: str) -> WorldState:
     with open(path, encoding="utf-8") as stream:
         return _world_state_from_document(json.load(stream))
+
+
+def _stream_video_analysis(path: str, detector: object, stride: int) -> int:
+    """Emit newline-delimited frame detections, tracks, motion, and a summary."""
+    from oracle.pipeline import analyze_video
+
+    frame_count = 0
+    detection_count = 0
+    track_ids: set[str] = set()
+    for result in analyze_video(path, detector, stride=stride):
+        frame_count += 1
+        detection_count += len(result.observation.objects)
+        track_ids.update(track.track_id for track in result.tracks)
+        print(json.dumps({
+            "frame_index": result.observation.frame_index,
+            "timestamp_s": result.observation.timestamp_s,
+            "detections": [
+                {
+                    "label": item.label,
+                    "confidence": item.confidence,
+                    "bbox": asdict(item.bbox),
+                }
+                for item in result.observation.objects
+            ],
+            "motion": [
+                {
+                    "track_id": state.track_id,
+                    "center_px": state.center_px,
+                    "velocity_px_s": state.velocity_px_s,
+                    "acceleration_px_s2": state.acceleration_px_s2,
+                }
+                for state in result.motion
+            ],
+            "tracks": [
+                {
+                    "track_id": track.track_id,
+                    "label": track.label,
+                    "missed_frames": track.missed_frames,
+                }
+                for track in result.tracks
+            ],
+        }))
+    print(json.dumps({
+        "summary": {
+            "processed_frames": frame_count,
+            "detections": detection_count,
+            "unique_track_ids": len(track_ids),
+        }
+    }))
+    return 0
 
 
 def main() -> int:
@@ -242,60 +305,39 @@ def main() -> int:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
 
+    if args.command == "video" and args.video_command == "track-onnx":
+        try:
+            from oracle.onnx_yolo import YOLOv8ONNXDetector
+
+            with open(args.classes, encoding="utf-8") as stream:
+                class_names = json.load(stream)
+            if (
+                not isinstance(class_names, list)
+                or not all(isinstance(name, str) for name in class_names)
+            ):
+                raise ValueError("Class names file must contain a JSON array of strings")
+            detector = YOLOv8ONNXDetector(
+                args.model,
+                tuple(class_names),
+                input_size=tuple(args.input_size),
+                confidence_threshold=args.confidence,
+                iou_threshold=args.iou,
+            )
+            return _stream_video_analysis(args.file, detector, args.stride)
+        except (OSError, RuntimeError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            print(f"oracle: {exc}", file=sys.stderr)
+            return 2
+
     if args.command == "video" and args.video_command == "track-color":
         try:
             from oracle.perception import HSVColorDetector, HSVRange
-            from oracle.pipeline import analyze_video
 
             detector = HSVColorDetector(
                 HSVRange(tuple(args.hsv_lower), tuple(args.hsv_upper)),
                 label=args.label,
                 min_area_px=args.min_area,
             )
-            frame_count = 0
-            detection_count = 0
-            track_ids: set[str] = set()
-            for result in analyze_video(args.file, detector, stride=args.stride):
-                frame_count += 1
-                detection_count += len(result.observation.objects)
-                track_ids.update(track.track_id for track in result.tracks)
-                print(json.dumps({
-                    "frame_index": result.observation.frame_index,
-                    "timestamp_s": result.observation.timestamp_s,
-                    "detections": [
-                        {
-                            "label": item.label,
-                            "confidence": item.confidence,
-                            "bbox": asdict(item.bbox),
-                        }
-                        for item in result.observation.objects
-                    ],
-                    "motion": [
-                        {
-                            "track_id": state.track_id,
-                            "center_px": state.center_px,
-                            "velocity_px_s": state.velocity_px_s,
-                            "acceleration_px_s2": state.acceleration_px_s2,
-                        }
-                        for state in result.motion
-                    ],
-                    "tracks": [
-                        {
-                            "track_id": track.track_id,
-                            "label": track.label,
-                            "missed_frames": track.missed_frames,
-                        }
-                        for track in result.tracks
-                    ],
-                }))
-            print(json.dumps({
-                "summary": {
-                    "processed_frames": frame_count,
-                    "detections": detection_count,
-                    "unique_track_ids": len(track_ids),
-                }
-            }))
-            return 0
+            return _stream_video_analysis(args.file, detector, args.stride)
         except (OSError, RuntimeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
