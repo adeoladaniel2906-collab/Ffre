@@ -28,7 +28,7 @@ ORACLE is a modular world-understanding and simulation system. It is designed to
 
 ## Current status
 
-The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a model-backed YOLOv8-style ONNX detector adapter, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, known-landmark camera-pose estimation, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, and prediction evaluation. The core remains dependency-free; OpenCV, NumPy, and ONNX Runtime are optional. Model weights and class labels must be supplied separately. Automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
+The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a model-backed YOLOv8-style ONNX detector adapter, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, known-landmark camera-pose estimation, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, sphere-sphere contact resolution, and prediction evaluation. The core remains dependency-free; OpenCV, NumPy, and ONNX Runtime are optional. Model weights and class labels must be supplied separately. Automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
 
 ## Development
 
@@ -197,3 +197,6 @@ print(estimate.camera_to_world, estimate.reprojection_rmse_px)
 ```
 
 This estimates pose only. It does not estimate focal length or lens distortion, and the 3D landmark coordinates must be known in metres.
+
+
+The contact library also includes a frictionless sphere-sphere impulse solver with inverse-mass penetration correction. It conserves linear momentum for isolated pair collisions and supports a configurable restitution coefficient. Rotational motion, friction, and a general multi-body constraint solver are not implemented.
