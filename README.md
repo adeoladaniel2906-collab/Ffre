@@ -78,3 +78,14 @@ MIT. See [LICENSE](LICENSE).
 ## Visual perception baseline
 
 ORACLE exposes a detector protocol and an optional HSV colour-region detector in `oracle.perception`. The baseline accepts uint8 BGR frames, returns bounding-box observations, and reports contour fill ratio as a geometric confidence score. It is intended for controlled, high-contrast footage and synthetic experiments; it is not a general-purpose semantic object recognizer. Install the optional dependencies with `pip install -e '.[vision]'`.
+
+
+## Video perception and tracking
+
+Run the controlled-colour baseline against a video with:
+
+```bash
+oracle video track-color path/to/video.mp4 --hsv-lower 0 120 70 --hsv-upper 10 255 255 --label red-marker --min-area 100 --stride 2
+```
+
+The command streams one JSON record per processed frame, followed by a summary. HSV bounds use OpenCV's HSV scale (H 0–179, S/V 0–255). The default interval targets a range of reds; tune it for the lighting and target colour in the recording. This is a measurement baseline, not generic object recognition.
