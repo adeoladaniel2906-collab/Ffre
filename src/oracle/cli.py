@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 import sys
 
@@ -19,6 +20,10 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("doctor", help="Check the core installation")
     inspect_parser = subparsers.add_parser("inspect", help="Validate a world-state JSON document")
     inspect_parser.add_argument("file", help="Path to a world-state JSON document")
+    video_parser = subparsers.add_parser("video", help="Inspect and decode video files")
+    video_commands = video_parser.add_subparsers(dest="video_command")
+    video_inspect = video_commands.add_parser("inspect", help="Report video stream metadata")
+    video_inspect.add_argument("file", help="Path to a video file")
     return parser
 
 
@@ -49,6 +54,17 @@ def main() -> int:
             }, indent=2))
             return 0
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            print(f"oracle: {exc}", file=sys.stderr)
+            return 2
+
+    if args.command == "video" and args.video_command == "inspect":
+        try:
+            from oracle.video import inspect_video
+
+            metadata = inspect_video(args.file)
+            print(json.dumps(asdict(metadata) | {"duration_s": metadata.duration_s}, indent=2))
+            return 0
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
 
