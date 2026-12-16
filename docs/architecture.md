@@ -101,3 +101,8 @@ The current slices provide immutable domain contracts, a CLI, deterministic moti
 ## Perception boundary
 
 Perception implementations consume decoded BGR frames and emit `ObjectObservation` values in pixel coordinates. The dependency-free `Detector` protocol keeps model-backed detectors replaceable. The initial optional HSV baseline uses configured colour bounds, external contours, a minimum area gate, and contour fill ratio. That score describes geometry only; it is not a calibrated probability or semantic identity. Detector output can feed the existing `FrameObservation` and tracker contracts. General object recognition, camera calibration, and 3D reconstruction remain separate future capabilities.
+
+
+## Streaming perception pipeline
+
+`oracle.pipeline` composes the video decoder, a `Detector`, frame-level observation validation, and the centroid tracker. It streams one `ProcessedFrame` at a time rather than retaining an entire video in memory. Every decoded frame, including frames with zero detections, reaches the tracker so missed-frame and expiration rules remain meaningful. The `video track-color` CLI exposes the HSV baseline and emits newline-delimited JSON observations plus a final aggregate summary.
