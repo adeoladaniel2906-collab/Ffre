@@ -89,3 +89,6 @@ oracle video track-color path/to/video.mp4 --hsv-lower 0 120 70 --hsv-upper 10 2
 ```
 
 The command streams one JSON record per processed frame, followed by a summary. HSV bounds use OpenCV's HSV scale (H 0–179, S/V 0–255). The default interval targets a range of reds; tune it for the lighting and target colour in the recording. This is a measurement baseline, not generic object recognition.
+
+
+The pipeline also reports image-plane object centers, velocity, and acceleration in pixels and seconds. The first observation for a track has no velocity estimate, and acceleration appears after consecutive velocity estimates. These values are deliberately not presented as metres or world-space physics without camera calibration and scene-scale recovery.
