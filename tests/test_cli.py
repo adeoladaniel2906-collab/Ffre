@@ -30,3 +30,62 @@ def test_video_track_color_cli_parses_configuration() -> None:
 def test_video_inspect_cli_remains_available() -> None:
     args = build_parser().parse_args(["video", "inspect", "sample.mp4"])
     assert args.video_command == "inspect"
+
+
+def test_video_track_color_emits_frame_json_and_summary(monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    from oracle.models import BoundingBox2D, FrameObservation
+    from oracle.pipeline import ProcessedFrame
+    from oracle.tracking import TrackSnapshot
+    from oracle.image_motion import ImageMotionState
+    import oracle.pipeline
+
+    observation = FrameObservation(
+        timestamp_s=0.0,
+        frame_index=0,
+        width_px=100,
+        height_px=80,
+        objects=(),
+    )
+    track = TrackSnapshot(
+        track_id="track-000001",
+        label="red-marker",
+        bbox=BoundingBox2D(10, 20, 20, 30),
+        last_timestamp_s=0.0,
+        last_frame_index=0,
+        missed_frames=0,
+    )
+    motion = ImageMotionState(
+        track_id="track-000001",
+        label="red-marker",
+        timestamp_s=0.0,
+        center_px=(15.0, 25.0),
+        velocity_px_s=None,
+        acceleration_px_s2=None,
+    )
+    monkeypatch.setattr(
+        oracle.pipeline,
+        "analyze_video",
+        lambda *args, **kwargs: iter((ProcessedFrame(observation, (track,), (motion,)),)),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["oracle", "video", "track-color", "clip.mp4"],
+    )
+
+    from oracle.cli import main
+
+    assert main() == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    frame_record = json.loads(lines[0])
+    summary = json.loads(lines[1])["summary"]
+    assert frame_record["motion"][0]["center_px"] == [15.0, 25.0]
+    assert frame_record["tracks"][0]["track_id"] == "track-000001"
+    assert summary == {
+        "processed_frames": 1,
+        "detections": 0,
+        "unique_track_ids": 1,
+    }
