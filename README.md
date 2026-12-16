@@ -93,7 +93,7 @@ Run the controlled-colour baseline against a video with:
 oracle video track-color path/to/video.mp4 --hsv-lower 0 120 70 --hsv-upper 10 255 255 --label red-marker --min-area 100 --stride 2
 ```
 
-The command streams one JSON record per processed frame, followed by a summary. HSV bounds use OpenCV's HSV scale (H 0–179, S/V 0–255). The default interval targets a range of reds; tune it for the lighting and target colour in the recording. This is a measurement baseline, not generic object recognition.
+The command streams one JSON record per processed frame, followed by a summary containing the detector settings and frame stride for reproducibility. HSV bounds use OpenCV's HSV scale (H 0–179, S/V 0–255). The default interval targets a range of reds; tune it for the lighting and target colour in the recording. This is a measurement baseline, not generic object recognition.
 
 
 The pipeline also reports image-plane object centers, velocity, and acceleration in pixels and seconds. The first observation for a track has no velocity estimate, and acceleration appears after consecutive velocity estimates. These values are deliberately not presented as metres or world-space physics without camera calibration and scene-scale recovery.
@@ -174,4 +174,4 @@ The same adapter is available from the CLI when a compatible ONNX model and JSON
 oracle video track-onnx path/to/video.mp4 model.onnx --classes classes.json --stride 2
 ```
 
-`classes.json` must be a JSON array in the exact class-index order used during training/export. The command uses the same streaming tracking and image-motion pipeline as the colour baseline.
+`classes.json` must be a JSON array in the exact class-index order used during training/export. The command uses the same streaming tracking and image-motion pipeline as the colour baseline. Its final summary records the model path, class order, input size, thresholds, and stride.
