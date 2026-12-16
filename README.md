@@ -28,7 +28,7 @@ ORACLE is a modular world-understanding and simulation system. It is designed to
 
 ## Current status
 
-The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, and prediction evaluation. The core remains dependency-free; OpenCV and NumPy are optional. General semantic recognition, automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
+The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a model-backed YOLOv8-style ONNX detector adapter, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, and prediction evaluation. The core remains dependency-free; OpenCV, NumPy, and ONNX Runtime are optional. Model weights and class labels must be supplied separately. Automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
 
 ## Development
 
@@ -57,6 +57,7 @@ src/oracle/
   video.py        # Optional OpenCV video ingestion
   camera.py       # Pinhole projection and calibrated frame transforms
   perception.py   # Detector contract and HSV baseline
+  onnx_yolo.py    # Optional YOLOv8-style ONNX detector
   pipeline.py     # Streaming video-to-track pipeline
   tracking.py     # Baseline multi-object association
   image_motion.py # Image-plane kinematics
@@ -143,3 +144,25 @@ oracle predict examples/predicted_world.json --target-time 2
 ```
 
 The default acceleration is zero. Supply `--default-acceleration AX AY AZ` when an object lacks an explicit acceleration. The output includes the model assumptions and a new world-state snapshot; the input file is never modified.
+
+
+## Model-backed object detection
+
+For a compatible YOLOv8/YOLO11 ONNX export, install the optional runtime and image dependencies:
+
+```bash
+python -m pip install -e ".[vision,onnx]"
+```
+
+Then provide the ONNX model path and its class names explicitly:
+
+```python
+from oracle.onnx_yolo import YOLOv8ONNXDetector
+from oracle.pipeline import analyze_video
+
+detector = YOLOv8ONNXDetector("model.onnx", ("person", "ball", "cup"))
+for frame_result in analyze_video("clip.mp4", detector, stride=2):
+    print(frame_result.observation, frame_result.tracks)
+```
+
+The adapter expects raw YOLOv8-style output with four box values plus one score per class. It performs letterboxing, coordinate restoration, confidence filtering, and class-wise non-maximum suppression. ORACLE does not bundle model weights, infer class names, or claim support for every YOLO export variant.
