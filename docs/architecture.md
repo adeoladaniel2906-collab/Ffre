@@ -157,3 +157,8 @@ The `oracle predict` command advances each object in a validated world snapshot 
 
 
 The CLI's `oracle video track-onnx` command accepts a model path and a JSON array of class names, then routes decoded frames through the same streaming detector, tracker, and image-kinematics pipeline used by the HSV baseline. ONNX Runtime is loaded only when this command or the detector is actually used.
+
+
+## World-state schema versioning
+
+The external JSON contract is defined in `schemas/world-state.v1.schema.json`. CLI inputs may omit `schema_version` for legacy v1 compatibility or declare version `1`; unsupported versions are rejected. Domain constructors enforce cross-object invariants such as unique IDs, common timestamps, and a common coordinate frame that are not expressible in the schema alone.
