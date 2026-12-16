@@ -149,3 +149,8 @@ The `oracle evaluate` command loads both files through the same domain validatio
 
 
 The `oracle predict` command advances each object in a validated world snapshot with the constant-acceleration model. It emits a new timestamped snapshot, model name, and assumptions without modifying the source document. The target timestamp must be later than the source snapshot, including when the world contains no objects.
+
+
+## Model-backed detector adapter
+
+`YOLOv8ONNXDetector` is an optional adapter for raw YOLOv8/YOLO11-style ONNX detection heads. It expects one batch of `4 + class_count` channels (center-x, center-y, width, height, and class scores), uses letterbox preprocessing, restores boxes to original image coordinates, filters by confidence, and applies deterministic class-wise NMS. Class names and model weights are explicit inputs. The adapter does not claim compatibility with exports that include an objectness channel, end-to-end NMS outputs, segmentation heads, or arbitrary ONNX layouts. Install `onnxruntime` alongside the `vision` extra to use it.
