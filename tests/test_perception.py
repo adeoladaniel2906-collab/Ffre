@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
 from oracle.models import BoundingBox2D, ObjectObservation
 from oracle.perception import Detector, HSVColorDetector, HSVRange
 
-cv2 = pytest.importorskip("cv2")
+
+def _vision_libraries():
+    np = pytest.importorskip("numpy")
+    cv2 = pytest.importorskip("cv2")
+    return np, cv2
 
 
 def test_detector_protocol_accepts_a_simple_detector() -> None:
@@ -21,6 +24,7 @@ def test_detector_protocol_accepts_a_simple_detector() -> None:
 
 
 def test_hsv_detector_finds_a_red_region_and_reports_pixel_bounds() -> None:
+    np, _ = _vision_libraries()
     image = np.zeros((100, 120, 3), dtype=np.uint8)
     image[20:50, 30:70] = (0, 0, 255)
     detector = HSVColorDetector(
@@ -39,6 +43,7 @@ def test_hsv_detector_finds_a_red_region_and_reports_pixel_bounds() -> None:
 
 
 def test_detector_filters_regions_below_minimum_area() -> None:
+    np, _ = _vision_libraries()
     image = np.zeros((40, 40, 3), dtype=np.uint8)
     image[5:10, 5:10] = (0, 0, 255)
     detector = HSVColorDetector(
@@ -48,18 +53,17 @@ def test_detector_filters_regions_below_minimum_area() -> None:
     assert detector.detect(image) == ()
 
 
-@pytest.mark.parametrize(
-    "image",
-    [
+def test_detector_rejects_unsupported_image_shapes_and_types() -> None:
+    np, _ = _vision_libraries()
+    images = (
         np.zeros((20, 20), dtype=np.uint8),
         np.zeros((20, 20, 4), dtype=np.uint8),
         np.zeros((20, 20, 3), dtype=np.float32),
-    ],
-)
-def test_detector_rejects_unsupported_image_shapes_and_types(image: np.ndarray) -> None:
+    )
     detector = HSVColorDetector(HSVRange((0, 0, 0), (179, 255, 255)))
-    with pytest.raises(ValueError):
-        detector.detect(image)
+    for image in images:
+        with pytest.raises(ValueError):
+            detector.detect(image)
 
 
 def test_detector_rejects_invalid_hsv_ranges() -> None:
