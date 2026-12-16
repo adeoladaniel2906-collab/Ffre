@@ -166,3 +166,12 @@ for frame_result in analyze_video("clip.mp4", detector, stride=2):
 ```
 
 The adapter expects raw YOLOv8-style output with four box values plus one score per class. It performs letterboxing, coordinate restoration, confidence filtering, and class-wise non-maximum suppression. ORACLE does not bundle model weights, infer class names, or claim support for every YOLO export variant.
+
+
+The same adapter is available from the CLI when a compatible ONNX model and JSON class-name array are available:
+
+```bash
+oracle video track-onnx path/to/video.mp4 model.onnx --classes classes.json --stride 2
+```
+
+`classes.json` must be a JSON array in the exact class-index order used during training/export. The command uses the same streaming tracking and image-motion pipeline as the colour baseline.
