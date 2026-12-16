@@ -21,6 +21,15 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("doctor", help="Check the core installation")
     inspect_parser = subparsers.add_parser("inspect", help="Validate a world-state JSON document")
     inspect_parser.add_argument("file", help="Path to a world-state JSON document")
+    predict_parser = subparsers.add_parser(
+        "predict", help="Advance a world state with the constant-acceleration model"
+    )
+    predict_parser.add_argument("file", help="Input world-state JSON file")
+    predict_parser.add_argument("--target-time", type=float, required=True)
+    predict_parser.add_argument(
+        "--default-acceleration", nargs=3, type=float, default=(0.0, 0.0, 0.0),
+        metavar=("AX", "AY", "AZ"),
+    )
     evaluation_parser = subparsers.add_parser(
         "evaluate", help="Compare predicted and observed world-state JSON files"
     )
@@ -141,6 +150,42 @@ def main() -> int:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
 
+
+
+    if args.command == "predict":
+        try:
+            from oracle.dynamics import ConstantAccelerationModel
+
+            world = _load_world_state(args.file)
+            model = ConstantAccelerationModel(
+                tuple(args.default_acceleration)
+            )
+            predicted_objects = tuple(
+                model.advance(item, args.target_time) for item in world.objects
+            )
+            metadata = dict(world.metadata)
+            metadata.update({
+                "prediction_model": model.name,
+                "source_timestamp_s": world.timestamp_s,
+            })
+            predicted_world = WorldState(
+                timestamp_s=args.target_time,
+                objects=predicted_objects,
+                metadata=metadata,
+            )
+            print(json.dumps({
+                "model": model.name,
+                "assumptions": [
+                    "Acceleration is constant over the prediction interval.",
+                    "Motion remains in each object's source coordinate frame.",
+                    "No collisions or external state changes occur during prediction.",
+                ],
+                "world_state": asdict(predicted_world),
+            }, indent=2))
+            return 0
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
+            print(f"oracle: {exc}", file=sys.stderr)
+            return 2
 
     if args.command == "evaluate":
         try:
