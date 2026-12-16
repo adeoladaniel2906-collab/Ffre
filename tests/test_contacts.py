@@ -1,6 +1,10 @@
 import pytest
 
-from oracle.contacts import Plane, resolve_sphere_plane_contact
+from oracle.contacts import (
+    Plane,
+    resolve_sphere_plane_contact,
+    resolve_sphere_sphere_contact,
+)
 
 
 def floor() -> Plane:
@@ -54,3 +58,110 @@ def test_plane_requires_unit_normal() -> None:
 def test_invalid_restitution_is_rejected() -> None:
     with pytest.raises(ValueError, match="between 0 and 1"):
         resolve_sphere_plane_contact((0, 1, 0), (0, -1, 0), 1, floor(), 1.2)
+
+
+def test_equal_mass_spheres_exchange_velocity_in_elastic_collision() -> None:
+    result = resolve_sphere_sphere_contact(
+        position_a_m=(0.0, 0.0, 0.0),
+        velocity_a_mps=(1.0, 0.0, 0.0),
+        radius_a_m=0.5,
+        mass_a_kg=1.0,
+        position_b_m=(0.9, 0.0, 0.0),
+        velocity_b_mps=(-1.0, 0.0, 0.0),
+        radius_b_m=0.5,
+        mass_b_kg=1.0,
+        restitution=1.0,
+    )
+    assert result.collided
+    assert result.velocity_a_mps == pytest.approx((-1.0, 0.0, 0.0))
+    assert result.velocity_b_mps == pytest.approx((1.0, 0.0, 0.0))
+    assert result.position_a_m[0] == pytest.approx(-0.05)
+    assert result.position_b_m[0] == pytest.approx(0.95)
+    assert result.normal_impulse_kg_mps == pytest.approx(2.0)
+
+
+def test_unequal_mass_sphere_contact_conserves_linear_momentum() -> None:
+    result = resolve_sphere_sphere_contact(
+        (0.0, 0.0, 0.0),
+        (1.0, 0.0, 0.0),
+        0.5,
+        1.0,
+        (0.9, 0.0, 0.0),
+        (-1.0, 0.0, 0.0),
+        0.5,
+        3.0,
+        restitution=0.0,
+    )
+    initial_momentum = 1.0 * 1.0 + 3.0 * -1.0
+    final_momentum = (
+        1.0 * result.velocity_a_mps[0]
+        + 3.0 * result.velocity_b_mps[0]
+    )
+    assert final_momentum == pytest.approx(initial_momentum)
+    assert result.velocity_a_mps == pytest.approx((-0.5, 0.0, 0.0))
+    assert result.velocity_b_mps == pytest.approx((-0.5, 0.0, 0.0))
+
+
+def test_separating_overlapping_spheres_only_receive_position_correction() -> None:
+    result = resolve_sphere_sphere_contact(
+        (0.0, 0.0, 0.0),
+        (-1.0, 0.0, 0.0),
+        0.5,
+        1.0,
+        (0.9, 0.0, 0.0),
+        (1.0, 0.0, 0.0),
+        0.5,
+        1.0,
+    )
+    assert result.collided
+    assert result.normal_impulse_kg_mps == 0.0
+    assert result.velocity_a_mps == (-1.0, 0.0, 0.0)
+    assert result.velocity_b_mps == (1.0, 0.0, 0.0)
+
+
+def test_separated_spheres_are_unchanged() -> None:
+    result = resolve_sphere_sphere_contact(
+        (0.0, 0.0, 0.0),
+        (1.0, 0.0, 0.0),
+        0.5,
+        1.0,
+        (2.0, 0.0, 0.0),
+        (-1.0, 0.0, 0.0),
+        0.5,
+        1.0,
+    )
+    assert not result.collided
+    assert result.position_a_m == (0.0, 0.0, 0.0)
+    assert result.position_b_m == (2.0, 0.0, 0.0)
+    assert result.velocity_a_mps == (1.0, 0.0, 0.0)
+    assert result.velocity_b_mps == (-1.0, 0.0, 0.0)
+
+
+def test_coincident_spheres_use_deterministic_contact_normal() -> None:
+    result = resolve_sphere_sphere_contact(
+        (0.0, 0.0, 0.0),
+        (0.0, 0.0, 0.0),
+        0.5,
+        1.0,
+        (0.0, 0.0, 0.0),
+        (0.0, 0.0, 0.0),
+        0.5,
+        1.0,
+    )
+    assert result.collided
+    assert result.position_a_m == pytest.approx((-0.5, 0.0, 0.0))
+    assert result.position_b_m == pytest.approx((0.5, 0.0, 0.0))
+
+
+def test_sphere_pair_rejects_invalid_mass() -> None:
+    with pytest.raises(ValueError, match="mass"):
+        resolve_sphere_sphere_contact(
+            (0.0, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+            0.5,
+            0.0,
+            (0.5, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+            0.5,
+            1.0,
+        )
