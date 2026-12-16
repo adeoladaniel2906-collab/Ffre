@@ -98,3 +98,6 @@ For calibrated setups, `RigidTransform3D` maps camera-local 3D points into a wor
 
 
 The physics baseline also includes a fixed-step sphere-versus-plane experiment through `simulate_sphere_plane`. It combines constant-acceleration integration, penetration correction, and a frictionless restitution impulse, returning the sampled states and contact events. Use small time steps: this baseline does not implement continuous collision detection or rotational dynamics.
+
+
+`back_project_observation` converts a tracked bounding-box center into a metric `ObjectState` when camera intrinsics, camera pose, and measured optical depth are supplied. This is the explicit bridge from image detections to world coordinates; without depth and calibration, ORACLE keeps observations in pixel space rather than inventing 3D positions.
