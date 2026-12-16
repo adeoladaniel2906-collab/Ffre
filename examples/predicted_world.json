@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "timestamp_s": 1.0,
   "metadata": {
     "experiment": "sample-position-evaluation",
