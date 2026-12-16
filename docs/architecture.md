@@ -162,3 +162,8 @@ The CLI's `oracle video track-onnx` command accepts a model path and a JSON arra
 ## World-state schema versioning
 
 The external JSON contract is defined in `schemas/world-state.v1.schema.json`. CLI inputs may omit `schema_version` for legacy v1 compatibility or declare version `1`; unsupported versions are rejected. Domain constructors enforce cross-object invariants such as unique IDs, common timestamps, and a common coordinate frame that are not expressible in the schema alone.
+
+
+## Camera extrinsic estimation
+
+`estimate_camera_pose` uses OpenCV PnP RANSAC to estimate a camera-to-world rigid transform from known metric 3D landmarks and corresponding image pixels. Intrinsics remain caller-supplied; lens distortion is currently assumed zero. The estimate reports inlier count and reprojection RMSE, and fails when too few reliable correspondences remain. It does not solve monocular scale or automatically calibrate the intrinsic matrix.
