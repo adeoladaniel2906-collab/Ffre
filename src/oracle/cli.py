@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from importlib.util import find_spec
 from dataclasses import asdict
 import json
 import sys
@@ -207,7 +208,20 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.command == "doctor":
-        print(json.dumps({"status": "ok", "version": __version__, "core": "available"}, indent=2))
+        vision_available = (
+            find_spec("numpy") is not None and find_spec("cv2") is not None
+        )
+        onnx_available = find_spec("onnxruntime") is not None
+        print(json.dumps({
+            "status": "ok",
+            "version": __version__,
+            "core": "available",
+            "optional": {
+                "vision": vision_available,
+                "onnx_runtime": onnx_available,
+                "onnx_detector_ready": vision_available and onnx_available,
+            },
+        }, indent=2))
         return 0
 
     if args.command == "inspect":
