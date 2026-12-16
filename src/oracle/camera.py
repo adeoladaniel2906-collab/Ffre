@@ -64,3 +64,68 @@ class CameraModel:
             (v - k.cy_px) * depth_m / k.fy_px,
             depth_m,
         )
+
+
+@dataclass(frozen=True, slots=True)
+class RigidTransform3D:
+    """Rigid pose mapping points from a local frame into a world frame.
+
+    Rotation is a right-handed 3x3 matrix whose columns are local basis axes
+    expressed in world coordinates. Translation is the local origin in world
+    metres. The transform performs no scaling.
+    """
+
+    rotation: tuple[Vector3, Vector3, Vector3]
+    translation_m: Vector3
+
+    def __post_init__(self) -> None:
+        if len(self.rotation) != 3 or any(len(row) != 3 for row in self.rotation):
+            raise ValueError("Rotation must be a 3x3 matrix")
+        values = tuple(value for row in self.rotation for value in row)
+        if not all(isfinite(value) for value in values):
+            raise ValueError("Rotation values must be finite")
+        if not all(isfinite(value) for value in self.translation_m):
+            raise ValueError("Translation must be finite")
+
+        # Columns of a rotation matrix must form an orthonormal basis.
+        columns = tuple(
+            tuple(self.rotation[row][column] for row in range(3))
+            for column in range(3)
+        )
+        for i in range(3):
+            for j in range(3):
+                dot = sum(columns[i][k] * columns[j][k] for k in range(3))
+                expected = 1.0 if i == j else 0.0
+                if abs(dot - expected) > 1e-6:
+                    raise ValueError("Rotation matrix must be orthonormal")
+
+        a, b, c = self.rotation
+        determinant = (
+            a[0] * (b[1] * c[2] - b[2] * c[1])
+            - a[1] * (b[0] * c[2] - b[2] * c[0])
+            + a[2] * (b[0] * c[1] - b[1] * c[0])
+        )
+        if abs(determinant - 1.0) > 1e-6:
+            raise ValueError("Rotation matrix must have determinant +1")
+
+    def transform_point(self, point_local_m: Vector3) -> Vector3:
+        """Map a local-frame point into world coordinates."""
+        if not all(isfinite(value) for value in point_local_m):
+            raise ValueError("Point must be finite")
+        return tuple(
+            sum(self.rotation[row][column] * point_local_m[column] for column in range(3))
+            + self.translation_m[row]
+            for row in range(3)
+        )  # type: ignore[return-value]
+
+    def inverse_transform_point(self, point_world_m: Vector3) -> Vector3:
+        """Map a world-frame point into the local frame."""
+        if not all(isfinite(value) for value in point_world_m):
+            raise ValueError("Point must be finite")
+        relative = tuple(
+            point_world_m[index] - self.translation_m[index] for index in range(3)
+        )
+        return tuple(
+            sum(self.rotation[row][column] * relative[row] for row in range(3))
+            for column in range(3)
+        )  # type: ignore[return-value]
