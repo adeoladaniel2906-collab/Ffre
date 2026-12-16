@@ -234,7 +234,7 @@ def main() -> int:
             "optional": {
                 "vision": vision_available,
                 "onnx_runtime": onnx_available,
-                "onnx_detector_ready": vision_available and onnx_available,
+                "onnx_dependencies_available": vision_available and onnx_available,
             },
         }, indent=2))
         return 0
