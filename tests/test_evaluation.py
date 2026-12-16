@@ -32,3 +32,12 @@ def test_evaluation_rejects_different_timestamps() -> None:
     observed = (ObjectState("a", "object", 3.0, (0, 0, 0)),)
     with pytest.raises(ValueError, match="share a timestamp"):
         evaluate_positions(predicted, observed)
+
+
+def test_evaluation_rejects_mismatched_coordinate_frames() -> None:
+    predicted = (state("a", (1.0, 0.0, 0.0)),)
+    observed = (
+        ObjectState("a", "object", 2.0, (1.0, 0.0, 0.0), coordinate_frame="camera"),
+    )
+    with pytest.raises(ValueError, match="Coordinate frame mismatch"):
+        evaluate_positions(predicted, observed)
