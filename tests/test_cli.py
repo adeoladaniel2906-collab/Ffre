@@ -247,3 +247,62 @@ def test_bundled_world_state_examples_are_evaluable(monkeypatch, capsys) -> None
     assert report["mean_error_m"] == pytest.approx(0.1)
     assert report["rmse_m"] == pytest.approx((0.01) ** 0.5)
     assert report["max_error_m"] == pytest.approx(0.1)
+
+
+def test_predict_cli_advances_world_state(tmp_path, monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    path = tmp_path / "source.json"
+    path.write_text(
+        json.dumps({
+            "timestamp_s": 1.0,
+            "objects": [{
+                "object_id": "ball-1",
+                "label": "ball",
+                "timestamp_s": 1.0,
+                "position_m": [0.0, 2.0, 0.0],
+                "velocity_mps": [0.0, 3.0, 0.0],
+            }],
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "oracle",
+            "predict",
+            str(path),
+            "--target-time",
+            "2",
+            "--default-acceleration",
+            "0", "0", "0",
+        ],
+    )
+    from oracle.cli import main
+
+    assert main() == 0
+    output = json.loads(capsys.readouterr().out)
+    predicted = output["world_state"]
+    assert output["model"] == "constant_acceleration"
+    assert predicted["timestamp_s"] == 2.0
+    assert predicted["objects"][0]["position_m"] == [0.0, 5.0, 0.0]
+    assert predicted["objects"][0]["velocity_mps"] == [0.0, 3.0, 0.0]
+
+
+def test_predict_cli_rejects_non_future_target(tmp_path, monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    path = tmp_path / "source.json"
+    path.write_text('{"timestamp_s": 1.0, "objects": []}', encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["oracle", "predict", str(path), "--target-time", "1"],
+    )
+    from oracle.cli import main
+
+    assert main() == 2
+    assert "later than the source" in capsys.readouterr().err
