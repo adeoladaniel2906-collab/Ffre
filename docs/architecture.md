@@ -140,3 +140,6 @@ The CLI exposes the sphere-plane baseline as `oracle simulate bounce`. It runs w
 
 
 A `WorldState` is a single-frame snapshot: every contained object must share the snapshot timestamp and coordinate frame. Camera-relative detections must be transformed before they are combined with world-frame objects or passed to world-space dynamics.
+
+
+The `oracle inspect` command constructs validated domain objects from JSON rather than checking only top-level keys. It therefore enforces object-level vector, timestamp, identity, and shared-frame invariants at the CLI boundary.
