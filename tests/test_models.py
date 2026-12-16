@@ -61,3 +61,15 @@ def test_object_state_rejects_non_finite_position() -> None:
 def test_prediction_requires_future_target() -> None:
     with pytest.raises(ValueError, match="later than source"):
         MotionPrediction("ball", 2.0, 2.0, (0.0, 0.0, 0.0), "constant_velocity")
+
+
+def test_world_state_rejects_mixed_coordinate_frames() -> None:
+    camera_object = ObjectState(
+        "camera-object",
+        "ball",
+        1.0,
+        (0.0, 1.0, 0.0),
+        coordinate_frame="camera",
+    )
+    with pytest.raises(ValueError, match="share one coordinate frame"):
+        WorldState(1.0, (make_object(), camera_object))
