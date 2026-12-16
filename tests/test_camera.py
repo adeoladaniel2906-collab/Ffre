@@ -38,3 +38,40 @@ def test_back_projection_requires_positive_depth() -> None:
 def test_intrinsics_reject_non_positive_focal_length() -> None:
     with pytest.raises(ValueError, match="positive"):
         CameraIntrinsics(0.0, 800.0, 320.0, 240.0, 640, 480)
+
+
+from oracle.camera import RigidTransform3D
+
+
+def test_rigid_transform_maps_local_point_into_world_frame() -> None:
+    transform = RigidTransform3D(
+        rotation=((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+        translation_m=(3.0, 4.0, 5.0),
+    )
+    assert transform.transform_point((1.0, 0.0, 2.0)) == pytest.approx((3.0, 5.0, 7.0))
+
+
+def test_rigid_transform_inverse_recovers_local_point() -> None:
+    transform = RigidTransform3D(
+        rotation=((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+        translation_m=(3.0, 4.0, 5.0),
+    )
+    local = (1.5, -2.0, 0.25)
+    world = transform.transform_point(local)
+    assert transform.inverse_transform_point(world) == pytest.approx(local)
+
+
+def test_rigid_transform_rejects_non_orthonormal_rotation() -> None:
+    with pytest.raises(ValueError, match="orthonormal"):
+        RigidTransform3D(
+            rotation=((1.0, 0.0, 0.0), (0.0, 2.0, 0.0), (0.0, 0.0, 1.0)),
+            translation_m=(0.0, 0.0, 0.0),
+        )
+
+
+def test_rigid_transform_rejects_reflection_matrix() -> None:
+    with pytest.raises(ValueError, match="determinant"):
+        RigidTransform3D(
+            rotation=((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+            translation_m=(0.0, 0.0, 0.0),
+        )
