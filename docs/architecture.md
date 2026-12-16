@@ -116,3 +116,8 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 ## Coordinate-frame transforms
 
 `RigidTransform3D` maps camera-local points into the world frame using a proper orthonormal 3x3 rotation and a translation in metres. The inverse uses the rotation transpose. It rejects non-finite values, non-orthonormal matrices, and reflections. This provides a deterministic coordinate-frame conversion once extrinsics are known. `CameraModel.project_world` and `back_project_world` compose this pose with pinhole projection and depth-based back-projection. The system still does not estimate camera extrinsics or scene scale from footage.
+
+
+## Coupled sphere-plane simulation
+
+`simulate_sphere_plane` composes the constant-acceleration integrator with the static-plane contact solver. Each fixed time step advances the sphere, resolves penetration and normal velocity, then records the resulting state and any contact event. The solver is frictionless and translational; discrete sampling can miss fast collisions at large time steps. Continuous collision detection, angular motion, and multi-body contacts are not claimed.
