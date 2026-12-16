@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
+from oracle.image_motion import ImageKinematicsEstimator, ImageMotionState
 from oracle.models import FrameObservation
 from oracle.perception import Detector
 from oracle.tracking import CentroidTracker, TrackSnapshot
@@ -17,6 +18,7 @@ class ProcessedFrame:
 
     observation: FrameObservation
     tracks: tuple[TrackSnapshot, ...]
+    motion: tuple[ImageMotionState, ...]
 
 
 def analyze_frames(
@@ -26,6 +28,7 @@ def analyze_frames(
 ) -> Iterator[ProcessedFrame]:
     """Run detection and temporal association over already-decoded frames."""
     active_tracker = tracker or CentroidTracker()
+    kinematics = ImageKinematicsEstimator()
     for frame in frames:
         detections = detector.detect(frame.image)
         observation = FrameObservation(
@@ -36,7 +39,8 @@ def analyze_frames(
             objects=detections,
         )
         tracks = active_tracker.update(observation)
-        yield ProcessedFrame(observation=observation, tracks=tracks)
+        motion = kinematics.update(tracks)
+        yield ProcessedFrame(observation=observation, tracks=tracks, motion=motion)
 
 
 def analyze_video(
