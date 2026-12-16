@@ -8,6 +8,7 @@ import json
 import sys
 
 from oracle import __version__
+from oracle.models import ObjectState, WorldState
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -20,6 +21,11 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("doctor", help="Check the core installation")
     inspect_parser = subparsers.add_parser("inspect", help="Validate a world-state JSON document")
     inspect_parser.add_argument("file", help="Path to a world-state JSON document")
+    evaluation_parser = subparsers.add_parser(
+        "evaluate", help="Compare predicted and observed world-state JSON files"
+    )
+    evaluation_parser.add_argument("predictions", help="Predicted world-state JSON file")
+    evaluation_parser.add_argument("observations", help="Observed world-state JSON file")
     simulate_parser = subparsers.add_parser(
         "simulate", help="Run a deterministic physics experiment"
     )
@@ -52,6 +58,64 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _world_state_from_document(document: object) -> WorldState:
+    """Parse untrusted JSON data into validated domain objects."""
+    if not isinstance(document, dict):
+        raise TypeError("Top-level JSON value must be an object")
+    required = {"timestamp_s", "objects"}
+    missing = required.difference(document)
+    if missing:
+        raise ValueError(f"Missing required fields: {', '.join(sorted(missing))}")
+    if not isinstance(document["objects"], list):
+        raise TypeError("'objects' must be a JSON array")
+    metadata = document.get("metadata", {})
+    if not isinstance(metadata, dict):
+        raise TypeError("'metadata' must be a JSON object")
+
+    objects = []
+    object_fields = {"object_id", "label", "timestamp_s", "position_m"}
+    for index, item in enumerate(document["objects"]):
+        if not isinstance(item, dict):
+            raise TypeError(f"objects[{index}] must be a JSON object")
+        missing_fields = object_fields.difference(item)
+        if missing_fields:
+            names = ", ".join(sorted(missing_fields))
+            raise ValueError(f"objects[{index}] missing required fields: {names}")
+        if not isinstance(item["object_id"], str) or not isinstance(item["label"], str):
+            raise TypeError(f"objects[{index}] object_id and label must be strings")
+        coordinate_frame = item.get("coordinate_frame", "world")
+        if not isinstance(coordinate_frame, str):
+            raise TypeError(f"objects[{index}] coordinate_frame must be a string")
+        objects.append(ObjectState(
+            object_id=item["object_id"],
+            label=item["label"],
+            timestamp_s=item["timestamp_s"],
+            position_m=tuple(item["position_m"]),
+            velocity_mps=(
+                tuple(item["velocity_mps"])
+                if item.get("velocity_mps") is not None
+                else None
+            ),
+            acceleration_mps2=(
+                tuple(item["acceleration_mps2"])
+                if item.get("acceleration_mps2") is not None
+                else None
+            ),
+            confidence=item.get("confidence", 1.0),
+            coordinate_frame=coordinate_frame,
+        ))
+    return WorldState(
+        timestamp_s=document["timestamp_s"],
+        objects=tuple(objects),
+        metadata=metadata,
+    )
+
+
+def _load_world_state(path: str) -> WorldState:
+    with open(path, encoding="utf-8") as stream:
+        return _world_state_from_document(json.load(stream))
+
+
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
@@ -64,58 +128,7 @@ def main() -> int:
         try:
             with open(args.file, encoding="utf-8") as stream:
                 document = json.load(stream)
-            from oracle.models import ObjectState, WorldState
-
-            if not isinstance(document, dict):
-                raise TypeError("Top-level JSON value must be an object")
-            required = {"timestamp_s", "objects"}
-            missing = required.difference(document)
-            if missing:
-                raise ValueError(f"Missing required fields: {', '.join(sorted(missing))}")
-            if not isinstance(document["objects"], list):
-                raise TypeError("'objects' must be a JSON array")
-            metadata = document.get("metadata", {})
-            if not isinstance(metadata, dict):
-                raise TypeError("'metadata' must be a JSON object")
-            objects = []
-            object_fields = {"object_id", "label", "timestamp_s", "position_m"}
-            for index, item in enumerate(document["objects"]):
-                if not isinstance(item, dict):
-                    raise TypeError(f"objects[{index}] must be a JSON object")
-                missing_object_fields = object_fields.difference(item)
-                if missing_object_fields:
-                    missing_names = ", ".join(sorted(missing_object_fields))
-                    raise ValueError(
-                        f"objects[{index}] missing required fields: {missing_names}"
-                    )
-                if not isinstance(item["object_id"], str) or not isinstance(item["label"], str):
-                    raise TypeError(f"objects[{index}] object_id and label must be strings")
-                coordinate_frame = item.get("coordinate_frame", "world")
-                if not isinstance(coordinate_frame, str):
-                    raise TypeError(f"objects[{index}] coordinate_frame must be a string")
-                objects.append(ObjectState(
-                    object_id=item["object_id"],
-                    label=item["label"],
-                    timestamp_s=item["timestamp_s"],
-                    position_m=tuple(item["position_m"]),
-                    velocity_mps=(
-                        tuple(item["velocity_mps"])
-                        if item.get("velocity_mps") is not None
-                        else None
-                    ),
-                    acceleration_mps2=(
-                        tuple(item["acceleration_mps2"])
-                        if item.get("acceleration_mps2") is not None
-                        else None
-                    ),
-                    confidence=item.get("confidence", 1.0),
-                    coordinate_frame=coordinate_frame,
-                ))
-            world = WorldState(
-                timestamp_s=document["timestamp_s"],
-                objects=tuple(objects),
-                metadata=metadata,
-            )
+            world = _load_world_state(args.file)
             coordinate_frame = (
                 world.objects[0].coordinate_frame if world.objects else None
             )
@@ -125,6 +138,20 @@ def main() -> int:
                 "object_count": len(world.objects),
                 "coordinate_frame": coordinate_frame,
             }, indent=2))
+            return 0
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            print(f"oracle: {exc}", file=sys.stderr)
+            return 2
+
+
+    if args.command == "evaluate":
+        try:
+            from oracle.evaluation import evaluate_positions
+
+            predicted = _load_world_state(args.predictions)
+            observed = _load_world_state(args.observations)
+            report = evaluate_positions(predicted.objects, observed.objects)
+            print(json.dumps(asdict(report), indent=2))
             return 0
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
