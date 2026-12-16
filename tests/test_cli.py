@@ -181,3 +181,44 @@ def test_inspect_cli_rejects_non_string_object_identity(tmp_path, monkeypatch, c
 
     assert main() == 2
     assert "must be strings" in capsys.readouterr().err
+
+
+def test_evaluate_cli_reports_prediction_error(tmp_path, monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    predictions = tmp_path / "predicted.json"
+    observations = tmp_path / "observed.json"
+    predicted_state = {
+        "timestamp_s": 2.0,
+        "objects": [{
+            "object_id": "ball-1",
+            "label": "ball",
+            "timestamp_s": 2.0,
+            "position_m": [1.0, 0.0, 0.0],
+        }],
+    }
+    observed_state = {
+        "timestamp_s": 2.0,
+        "objects": [{
+            "object_id": "ball-1",
+            "label": "ball",
+            "timestamp_s": 2.0,
+            "position_m": [0.0, 0.0, 0.0],
+        }],
+    }
+    predictions.write_text(json.dumps(predicted_state), encoding="utf-8")
+    observations.write_text(json.dumps(observed_state), encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["oracle", "evaluate", str(predictions), str(observations)],
+    )
+    from oracle.cli import main
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["matched_objects"] == 1
+    assert report["mean_error_m"] == 1.0
+    assert report["rmse_m"] == 1.0
+    assert report["max_error_m"] == 1.0
