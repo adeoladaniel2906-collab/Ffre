@@ -264,7 +264,10 @@ def main() -> int:
                     "Motion remains in each object's source coordinate frame.",
                     "No collisions or external state changes occur during prediction.",
                 ],
-                "world_state": asdict(predicted_world),
+                "world_state": {
+                    "schema_version": 1,
+                    **asdict(predicted_world),
+                },
             }, indent=2))
             return 0
         except (OSError, RuntimeError, TypeError, ValueError) as exc:
