@@ -50,7 +50,17 @@ Media decoding, image processing, object detectors, and sensor integrations live
 
 ### Tracking and estimation
 
-Tracking associates detections across frames. Estimation derives position, velocity, and uncertainty while preserving the source observations and coordinate frame.
+The current centroid tracker performs deterministic, one-to-one, label-gated nearest-centroid association with a configurable distance gate and missed-frame lifetime. It is a baseline, not a robust identity tracker: occlusion, crossing trajectories, camera motion, and crowded scenes require stronger association and motion models.
+
+Estimation derives position, velocity, and uncertainty while preserving the source observations and coordinate frame.
+
+### Camera geometry
+
+The pinhole camera model projects camera-frame metric points into continuous pixel coordinates and back-projects pixels when optical depth is known. It does not yet estimate camera calibration or camera pose. A pixel alone does not determine metric depth.
+
+### Contact mechanics
+
+The first contact primitive resolves a sphere against an infinite static plane using a frictionless normal impulse and positional penetration correction. It is not a general rigid-body engine and does not yet model angular velocity, friction, multiple simultaneous contacts, or continuous collision detection.
 
 ### Dynamics and simulation
 
@@ -81,4 +91,4 @@ Predictions are stored separately from observations. Evaluation reports error me
 
 ## Initial implementation
 
-The first slice provides immutable domain contracts and a small CLI. It deliberately does not pretend to perform visual detection or physical reconstruction yet. Those capabilities will be implemented as independently testable stages.
+The initial slices provide immutable domain contracts, a CLI, deterministic motion prediction and evaluation, sphere-plane contact resolution, pinhole camera projection, and a baseline centroid tracker. They deliberately do not claim end-to-end video understanding or metric 3D reconstruction. Those capabilities will be implemented as independently testable stages.
