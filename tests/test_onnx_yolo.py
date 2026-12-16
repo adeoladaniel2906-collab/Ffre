@@ -138,7 +138,7 @@ def test_yolo_nms_does_not_suppress_overlapping_different_classes() -> None:
 
 def test_yolo_detector_constructs_onnx_runtime_session_lazily(monkeypatch) -> None:
     import sys
-    from types import SimpleNamespace
+    from types import ModuleType
 
     fake_session = FakeSession(np.zeros((1, 5, 1), dtype=np.float32))
     calls = {}
@@ -148,11 +148,9 @@ def test_yolo_detector_constructs_onnx_runtime_session_lazily(monkeypatch) -> No
         calls["providers"] = providers
         return fake_session
 
-    monkeypatch.setitem(
-        sys.modules,
-        "onnxruntime",
-        SimpleNamespace(InferenceSession=create_session),
-    )
+    fake_onnxruntime = ModuleType("onnxruntime")
+    fake_onnxruntime.InferenceSession = create_session
+    monkeypatch.setitem(sys.modules, "onnxruntime", fake_onnxruntime)
     detector = YOLOv8ONNXDetector(
         "weights.onnx",
         ("ball",),
