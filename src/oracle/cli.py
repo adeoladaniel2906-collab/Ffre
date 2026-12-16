@@ -35,20 +35,20 @@ def main() -> int:
             with open(args.file, encoding="utf-8") as stream:
                 document = json.load(stream)
             if not isinstance(document, dict):
-                raise ValueError("Top-level JSON value must be an object")
+                raise TypeError("Top-level JSON value must be an object")
             required = {"timestamp_s", "objects"}
             missing = required.difference(document)
             if missing:
                 raise ValueError(f"Missing required fields: {', '.join(sorted(missing))}")
             if not isinstance(document["objects"], list):
-                raise ValueError("'objects' must be a JSON array")
+                raise TypeError("'objects' must be a JSON array")
             print(json.dumps({
                 "status": "parsed",
                 "timestamp_s": document["timestamp_s"],
                 "object_count": len(document["objects"]),
             }, indent=2))
             return 0
-        except (OSError, json.JSONDecodeError, ValueError) as exc:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
 
