@@ -78,3 +78,12 @@ def test_sphere_plane_simulation_rejects_non_integral_steps() -> None:
     plane = Plane((0.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     with pytest.raises(ValueError, match="exact multiple"):
         simulate_sphere_plane(initial, 0.5, plane, 1.0, 0.3)
+
+
+def test_sphere_plane_simulation_validates_parameters_even_without_steps() -> None:
+    initial = ObjectState("ball", "ball", 0.0, (0.0, 1.0, 0.0))
+    plane = Plane((0.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    with pytest.raises(ValueError, match="radius"):
+        simulate_sphere_plane(initial, 0.0, plane, 0.0, 0.1)
+    with pytest.raises(ValueError, match="Restitution"):
+        simulate_sphere_plane(initial, 0.5, plane, 0.0, 0.1, restitution=2.0)
