@@ -15,6 +15,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10"]
 vision = ["numpy>=1.26", "opencv-python-headless>=4.10"]
+onnx = ["onnxruntime>=1.18"]
 
 [project.scripts]
 oracle = "oracle.cli:main"
