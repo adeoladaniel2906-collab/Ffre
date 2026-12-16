@@ -90,6 +90,14 @@ def test_video_track_color_emits_frame_json_and_summary(monkeypatch, capsys) -> 
         "processed_frames": 1,
         "detections": 0,
         "unique_track_ids": 1,
+        "configuration": {
+            "detector": "hsv-color",
+            "hsv_lower": [0, 120, 70],
+            "hsv_upper": [10, 255, 255],
+            "label": "coloured-object",
+            "min_area_px": 100.0,
+            "stride": 1,
+        },
     }
 
 
