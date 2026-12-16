@@ -117,3 +117,6 @@ oracle simulate bounce --height 2 --radius 0.1 --restitution 0.8 --duration 2
 ```
 
 The command returns sampled metric states, contact events, and a summary as JSON. Tune the step size for the scene; the solver is discrete and does not provide continuous collision detection.
+
+
+`oracle inspect world.json` validates the complete document against ORACLE's `WorldState` and `ObjectState` contracts, including timestamps, finite 3D vectors, unique IDs, and a shared coordinate frame. Optional velocity, acceleration, confidence, coordinate frame, and metadata fields are supported.
