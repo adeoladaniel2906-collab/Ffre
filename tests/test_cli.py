@@ -1,3 +1,5 @@
+import pytest
+
 from oracle.cli import build_parser
 
 
