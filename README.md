@@ -134,3 +134,12 @@ The report includes matched-object count, mean position error, RMSE, maximum err
 oracle inspect examples/predicted_world.json
 oracle evaluate examples/predicted_world.json examples/observed_world.json
 ```
+
+
+Generate a future world-state snapshot from an input file:
+
+```bash
+oracle predict examples/predicted_world.json --target-time 2
+```
+
+The default acceleration is zero. Supply `--default-acceleration AX AY AZ` when an object lacks an explicit acceleration. The output includes the model assumptions and a new world-state snapshot; the input file is never modified.
