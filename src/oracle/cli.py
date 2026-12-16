@@ -51,6 +51,21 @@ def build_parser() -> argparse.ArgumentParser:
     bounce.add_argument("--restitution", type=float, default=0.8)
     bounce.add_argument("--duration", type=float, default=2.0)
     bounce.add_argument("--step", type=float, default=1 / 60)
+    pair = simulate_commands.add_parser(
+        "pair", help="Simulate two colliding spheres"
+    )
+    pair.add_argument("--a-position", nargs=3, type=float, default=(0.0, 0.0, 0.0))
+    pair.add_argument("--a-velocity", nargs=3, type=float, default=(1.0, 0.0, 0.0))
+    pair.add_argument("--a-radius", type=float, default=0.5)
+    pair.add_argument("--a-mass", type=float, default=1.0)
+    pair.add_argument("--b-position", nargs=3, type=float, default=(1.5, 0.0, 0.0))
+    pair.add_argument("--b-velocity", nargs=3, type=float, default=(-1.0, 0.0, 0.0))
+    pair.add_argument("--b-radius", type=float, default=0.5)
+    pair.add_argument("--b-mass", type=float, default=1.0)
+    pair.add_argument("--acceleration", nargs=3, type=float, default=(0.0, 0.0, 0.0))
+    pair.add_argument("--restitution", type=float, default=0.8)
+    pair.add_argument("--duration", type=float, default=1.0)
+    pair.add_argument("--step", type=float, default=1 / 60)
     video_parser = subparsers.add_parser("video", help="Inspect and decode video files")
     video_commands = video_parser.add_subparsers(dest="video_command")
     video_inspect = video_commands.add_parser("inspect", help="Report video stream metadata")
@@ -304,6 +319,67 @@ def main() -> int:
             print(json.dumps(asdict(report), indent=2))
             return 0
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            print(f"oracle: {exc}", file=sys.stderr)
+            return 2
+
+
+    if args.command == "simulate" and args.simulation_command == "pair":
+        try:
+            from oracle.dynamics import ConstantAccelerationModel, simulate_sphere_pair
+
+            initial_a = ObjectState(
+                object_id="sphere-a",
+                label="sphere",
+                timestamp_s=0.0,
+                position_m=tuple(args.a_position),
+                velocity_mps=tuple(args.a_velocity),
+            )
+            initial_b = ObjectState(
+                object_id="sphere-b",
+                label="sphere",
+                timestamp_s=0.0,
+                position_m=tuple(args.b_position),
+                velocity_mps=tuple(args.b_velocity),
+            )
+            result = simulate_sphere_pair(
+                initial_a,
+                args.a_radius,
+                args.a_mass,
+                initial_b,
+                args.b_radius,
+                args.b_mass,
+                args.duration,
+                args.step,
+                restitution=args.restitution,
+                model=ConstantAccelerationModel(tuple(args.acceleration)),
+            )
+            print(json.dumps({
+                "model": result.model_name,
+                "parameters": {
+                    "a_position_m": args.a_position,
+                    "a_velocity_mps": args.a_velocity,
+                    "a_radius_m": args.a_radius,
+                    "a_mass_kg": args.a_mass,
+                    "b_position_m": args.b_position,
+                    "b_velocity_mps": args.b_velocity,
+                    "b_radius_m": args.b_radius,
+                    "b_mass_kg": args.b_mass,
+                    "acceleration_mps2": args.acceleration,
+                    "restitution": args.restitution,
+                    "duration_s": args.duration,
+                    "step_s": args.step,
+                },
+                "states_a": [asdict(state) for state in result.states_a],
+                "states_b": [asdict(state) for state in result.states_b],
+                "contact_events": [asdict(event) for event in result.contact_events],
+                "summary": {
+                    "sample_count": len(result.states_a),
+                    "contact_count": len(result.contact_events),
+                    "final_timestamp_s": result.states_a[-1].timestamp_s,
+                },
+            }, indent=2))
+            return 0
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
 
