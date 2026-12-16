@@ -131,3 +131,6 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 ## World-space kinematics
 
 `WorldKinematicsEstimator` consumes strictly increasing `WorldState` snapshots and computes per-object velocity and acceleration using elapsed timestamps. It refuses coordinate-frame changes within a track and discards history for objects absent from a snapshot, so reacquisition starts without fabricated velocity. The estimator operates only on metric positions already expressed in a consistent coordinate frame.
+
+
+Prediction evaluation compares only shared object IDs at the same timestamp and in the same coordinate frame. Unmatched IDs are reported explicitly; coordinate-frame mismatches are rejected rather than producing numerically plausible but physically meaningless errors.
