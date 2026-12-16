@@ -13,6 +13,7 @@ np = pytest.importorskip("numpy")
 @dataclass
 class FakeInput:
     name: str = "images"
+    shape: tuple[object, ...] = (1, 3, 640, 640)
 
 
 class FakeSession:
@@ -161,3 +162,13 @@ def test_yolo_detector_constructs_onnx_runtime_session_lazily(monkeypatch) -> No
         "path": "weights.onnx",
         "providers": ["CPUExecutionProvider"],
     }
+
+
+def test_yolo_detector_rejects_static_model_input_size_mismatch() -> None:
+    with pytest.raises(ValueError, match="input width"):
+        YOLOv8ONNXDetector(
+            "unused.onnx",
+            ("ball",),
+            input_size=(320, 640),
+            session=FakeSession(np.zeros((1, 5, 1), dtype=np.float32)),
+        )
