@@ -38,6 +38,9 @@ def test_pipeline_connects_frame_detection_and_tracking() -> None:
     ids = [item.tracks[0].track_id for item in results]
     assert ids == ["track-000001"] * 3
     assert results[-1].tracks[0].bbox == BoundingBox2D(14, 5, 24, 15)
+    assert results[0].motion[0].velocity_px_s is None
+    assert results[1].motion[0].velocity_px_s == (2 * 30, 0)
+    assert results[2].motion[0].velocity_px_s == (2 * 30, 0)
 
 
 def test_pipeline_preserves_empty_detection_frames_for_track_lifecycle() -> None:
