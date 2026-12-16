@@ -165,3 +165,21 @@ def test_sphere_pair_rejects_invalid_mass() -> None:
             0.5,
             1.0,
         )
+
+
+def test_sphere_pair_applies_impulse_when_exactly_touching() -> None:
+    result = resolve_sphere_sphere_contact(
+        (0.0, 0.0, 0.0),
+        (1.0, 0.0, 0.0),
+        0.5,
+        1.0,
+        (1.0, 0.0, 0.0),
+        (-1.0, 0.0, 0.0),
+        0.5,
+        1.0,
+        restitution=1.0,
+    )
+    assert result.collided
+    assert result.penetration_corrected_m == 0.0
+    assert result.velocity_a_mps == pytest.approx((-1.0, 0.0, 0.0))
+    assert result.velocity_b_mps == pytest.approx((1.0, 0.0, 0.0))
