@@ -139,6 +139,9 @@ class WorldState:
             raise ValueError("Object IDs must be unique within a world state")
         if any(obj.timestamp_s != self.timestamp_s for obj in self.objects):
             raise ValueError("All object states must match the world-state timestamp")
+        coordinate_frames = {obj.coordinate_frame for obj in self.objects}
+        if len(coordinate_frames) > 1:
+            raise ValueError("All objects in a world state must share one coordinate frame")
 
 
 @dataclass(frozen=True, slots=True)
