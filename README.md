@@ -200,3 +200,6 @@ This estimates pose only. It does not estimate focal length or lens distortion, 
 
 
 The contact library also includes a frictionless sphere-sphere impulse solver with inverse-mass penetration correction. It conserves linear momentum for isolated pair collisions and supports a configurable restitution coefficient. Rotational motion, friction, and a general multi-body constraint solver are not implemented.
+
+
+The dynamics module can also simulate an isolated pair of spheres with `simulate_sphere_pair`. It returns both timestamped trajectories and pair-contact events, using the same constant-acceleration model and inverse-mass contact solver. This is still a two-body translational experiment, not a general multi-body engine.
