@@ -43,6 +43,14 @@ def evaluate_positions(
             raise ValueError("Predictions and observations must share a timestamp")
 
     shared_ids = sorted(predicted_by_id.keys() & observed_by_id.keys())
+    for object_id in shared_ids:
+        if (
+            predicted_by_id[object_id].coordinate_frame
+            != observed_by_id[object_id].coordinate_frame
+        ):
+            raise ValueError(
+                f"Coordinate frame mismatch for object {object_id!r}"
+            )
     errors = [
         sqrt(sum(
             (predicted_by_id[key].position_m[i] - observed_by_id[key].position_m[i]) ** 2
