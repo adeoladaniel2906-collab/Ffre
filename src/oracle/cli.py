@@ -88,6 +88,11 @@ def main() -> int:
                     raise ValueError(
                         f"objects[{index}] missing required fields: {missing_names}"
                     )
+                if not isinstance(item["object_id"], str) or not isinstance(item["label"], str):
+                    raise TypeError(f"objects[{index}] object_id and label must be strings")
+                coordinate_frame = item.get("coordinate_frame", "world")
+                if not isinstance(coordinate_frame, str):
+                    raise TypeError(f"objects[{index}] coordinate_frame must be a string")
                 objects.append(ObjectState(
                     object_id=item["object_id"],
                     label=item["label"],
@@ -104,7 +109,7 @@ def main() -> int:
                         else None
                     ),
                     confidence=item.get("confidence", 1.0),
-                    coordinate_frame=item.get("coordinate_frame", "world"),
+                    coordinate_frame=coordinate_frame,
                 ))
             world = WorldState(
                 timestamp_s=document["timestamp_s"],
