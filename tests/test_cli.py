@@ -425,3 +425,18 @@ def test_inspect_cli_rejects_unsupported_schema_version(tmp_path, monkeypatch, c
 
     assert main() == 2
     assert "Unsupported world-state schema version" in capsys.readouterr().err
+
+
+def test_doctor_reports_optional_dependency_availability(capsys) -> None:
+    import json
+    from oracle.cli import main
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "ok"
+    assert report["core"] == "available"
+    assert isinstance(report["optional"]["vision"], bool)
+    assert isinstance(report["optional"]["onnx_runtime"], bool)
+    assert report["optional"]["onnx_detector_ready"] == (
+        report["optional"]["vision"] and report["optional"]["onnx_runtime"]
+    )
