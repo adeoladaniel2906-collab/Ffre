@@ -222,3 +222,26 @@ def test_evaluate_cli_reports_prediction_error(tmp_path, monkeypatch, capsys) ->
     assert report["mean_error_m"] == 1.0
     assert report["rmse_m"] == 1.0
     assert report["max_error_m"] == 1.0
+
+
+def test_bundled_world_state_examples_are_evaluable(monkeypatch, capsys) -> None:
+    import json
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    predicted = root / "examples" / "predicted_world.json"
+    observed = root / "examples" / "observed_world.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["oracle", "evaluate", str(predicted), str(observed)],
+    )
+    from oracle.cli import main
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["matched_objects"] == 2
+    assert report["mean_error_m"] == pytest.approx(0.1)
+    assert report["rmse_m"] == pytest.approx((0.01) ** 0.5)
+    assert report["max_error_m"] == pytest.approx(0.1)
