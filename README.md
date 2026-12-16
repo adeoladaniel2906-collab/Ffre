@@ -28,7 +28,7 @@ ORACLE is a modular world-understanding and simulation system. It is designed to
 
 ## Current status
 
-The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a model-backed YOLOv8-style ONNX detector adapter, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, and prediction evaluation. The core remains dependency-free; OpenCV, NumPy, and ONNX Runtime are optional. Model weights and class labels must be supplied separately. Automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
+The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a model-backed YOLOv8-style ONNX detector adapter, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, known-landmark camera-pose estimation, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, and prediction evaluation. The core remains dependency-free; OpenCV, NumPy, and ONNX Runtime are optional. Model weights and class labels must be supplied separately. Automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
 
 ## Development
 
@@ -56,6 +56,7 @@ src/oracle/
   models.py       # Core typed world-state contracts
   video.py        # Optional OpenCV video ingestion
   camera.py       # Pinhole projection and calibrated frame transforms
+  camera_calibration.py # Optional known-landmark extrinsic estimation
   perception.py   # Detector contract and HSV baseline
   onnx_yolo.py    # Optional YOLOv8-style ONNX detector
   pipeline.py     # Streaming video-to-track pipeline
@@ -178,3 +179,21 @@ oracle video track-onnx path/to/video.mp4 model.onnx --classes classes.json --st
 
 
 World-state JSON documents follow the versioned contract in `schemas/world-state.v1.schema.json`. `schema_version` may be omitted for legacy v1 documents or set to `1`; unknown versions are rejected by the CLI. Runtime validation additionally enforces unique object IDs, matching snapshot timestamps, and a shared coordinate frame, which JSON Schema cannot express across array items.
+
+
+### Estimating camera pose from known landmarks
+
+When camera intrinsics are already calibrated and several scene landmarks have known world coordinates, ORACLE can estimate camera extrinsics with OpenCV RANSAC:
+
+```python
+from oracle.camera_calibration import estimate_camera_pose
+
+estimate = estimate_camera_pose(
+    object_points_world_m,
+    image_points_px,
+    camera_model,
+)
+print(estimate.camera_to_world, estimate.reprojection_rmse_px)
+```
+
+This estimates pose only. It does not estimate focal length or lens distortion, and the 3D landmark coordinates must be known in metres.
