@@ -292,7 +292,6 @@ def test_predict_cli_advances_world_state(tmp_path, monkeypatch, capsys) -> None
 
 
 def test_predict_cli_rejects_non_future_target(tmp_path, monkeypatch, capsys) -> None:
-    import json
     import sys
 
     path = tmp_path / "source.json"
