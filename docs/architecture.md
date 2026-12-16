@@ -143,3 +143,6 @@ A `WorldState` is a single-frame snapshot: every contained object must share the
 
 
 The `oracle inspect` command constructs validated domain objects from JSON rather than checking only top-level keys. It therefore enforces object-level vector, timestamp, identity, and shared-frame invariants at the CLI boundary.
+
+
+The `oracle evaluate` command loads both files through the same domain validation path as `oracle inspect`, then emits position-error metrics and unmatched IDs. It refuses to compare snapshots with incompatible timestamps or coordinate frames.
