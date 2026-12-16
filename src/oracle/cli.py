@@ -64,6 +64,8 @@ def main() -> int:
         try:
             with open(args.file, encoding="utf-8") as stream:
                 document = json.load(stream)
+            from oracle.models import ObjectState, WorldState
+
             if not isinstance(document, dict):
                 raise TypeError("Top-level JSON value must be an object")
             required = {"timestamp_s", "objects"}
@@ -72,10 +74,51 @@ def main() -> int:
                 raise ValueError(f"Missing required fields: {', '.join(sorted(missing))}")
             if not isinstance(document["objects"], list):
                 raise TypeError("'objects' must be a JSON array")
+            metadata = document.get("metadata", {})
+            if not isinstance(metadata, dict):
+                raise TypeError("'metadata' must be a JSON object")
+            objects = []
+            object_fields = {"object_id", "label", "timestamp_s", "position_m"}
+            for index, item in enumerate(document["objects"]):
+                if not isinstance(item, dict):
+                    raise TypeError(f"objects[{index}] must be a JSON object")
+                missing_object_fields = object_fields.difference(item)
+                if missing_object_fields:
+                    missing_names = ", ".join(sorted(missing_object_fields))
+                    raise ValueError(
+                        f"objects[{index}] missing required fields: {missing_names}"
+                    )
+                objects.append(ObjectState(
+                    object_id=item["object_id"],
+                    label=item["label"],
+                    timestamp_s=item["timestamp_s"],
+                    position_m=tuple(item["position_m"]),
+                    velocity_mps=(
+                        tuple(item["velocity_mps"])
+                        if item.get("velocity_mps") is not None
+                        else None
+                    ),
+                    acceleration_mps2=(
+                        tuple(item["acceleration_mps2"])
+                        if item.get("acceleration_mps2") is not None
+                        else None
+                    ),
+                    confidence=item.get("confidence", 1.0),
+                    coordinate_frame=item.get("coordinate_frame", "world"),
+                ))
+            world = WorldState(
+                timestamp_s=document["timestamp_s"],
+                objects=tuple(objects),
+                metadata=metadata,
+            )
+            coordinate_frame = (
+                world.objects[0].coordinate_frame if world.objects else None
+            )
             print(json.dumps({
-                "status": "parsed",
-                "timestamp_s": document["timestamp_s"],
-                "object_count": len(document["objects"]),
+                "status": "valid",
+                "timestamp_s": world.timestamp_s,
+                "object_count": len(world.objects),
+                "coordinate_frame": coordinate_frame,
             }, indent=2))
             return 0
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
