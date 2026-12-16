@@ -104,3 +104,12 @@ The physics baseline also includes a fixed-step sphere-versus-plane experiment t
 
 
 For objects reconstructed in metric world coordinates, `WorldKinematicsEstimator` derives velocity and acceleration from timestamped `WorldState` snapshots. It supports irregular observation intervals, preserves coordinate-frame labels, and resets history when an object disappears from a snapshot. It does not derive metric motion directly from raw pixels.
+
+
+Run the built-in bouncing-sphere experiment without extra dependencies:
+
+```bash
+oracle simulate bounce --height 2 --radius 0.1 --restitution 0.8 --duration 2 --step 0.0166667
+```
+
+The command returns sampled metric states, contact events, and a summary as JSON. Tune the step size for the scene; the solver is discrete and does not provide continuous collision detection.
