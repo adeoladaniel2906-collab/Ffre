@@ -167,3 +167,8 @@ The external JSON contract is defined in `schemas/world-state.v1.schema.json`. C
 ## Camera extrinsic estimation
 
 `estimate_camera_pose` uses OpenCV PnP RANSAC to estimate a camera-to-world rigid transform from known metric 3D landmarks and corresponding image pixels. Intrinsics remain caller-supplied; lens distortion is currently assumed zero. The estimate reports inlier count and reprojection RMSE, and fails when too few reliable correspondences remain. It does not solve monocular scale or automatically calibrate the intrinsic matrix.
+
+
+## Sphere-sphere contact
+
+`resolve_sphere_sphere_contact` handles pairwise spherical contact using inverse-mass-weighted positional correction and a frictionless normal impulse. For isolated pair interactions it conserves linear momentum and applies restitution. It is a primitive, not a complete multi-body solver: no friction, spin, angular inertia, persistent contact manifold, or iterative constraint resolution is included.
