@@ -126,3 +126,8 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 ## Observation-to-world conversion
 
 `back_project_observation` uses the center of a tracked bounding box, calibrated pinhole intrinsics, a known camera-to-world pose, and an explicit optical-depth measurement to produce an `ObjectState` in metres. The function preserves the detector label and confidence and requires a caller-provided persistent object ID. It does not estimate depth from box size or claim monocular metric reconstruction.
+
+
+## World-space kinematics
+
+`WorldKinematicsEstimator` consumes strictly increasing `WorldState` snapshots and computes per-object velocity and acceleration using elapsed timestamps. It refuses coordinate-frame changes within a track and discards history for objects absent from a snapshot, so reacquisition starts without fabricated velocity. The estimator operates only on metric positions already expressed in a consistent coordinate frame.
