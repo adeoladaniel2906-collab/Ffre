@@ -78,6 +78,22 @@ class YOLOv8ONNXDetector:
         inputs = session.get_inputs()
         if not inputs:
             raise ValueError("ONNX model has no input tensor")
+        input_shape = getattr(inputs[0], "shape", None)
+        if input_shape is not None:
+            if len(input_shape) != 4:
+                raise ValueError("ONNX detector input must use NCHW image layout")
+            if isinstance(input_shape[1], int) and input_shape[1] != 3:
+                raise ValueError("ONNX detector input must have three colour channels")
+            if (
+                isinstance(input_shape[2], int)
+                and input_shape[2] != self.input_height
+            ):
+                raise ValueError("Configured input height does not match the ONNX model")
+            if (
+                isinstance(input_shape[3], int)
+                and input_shape[3] != self.input_width
+            ):
+                raise ValueError("Configured input width does not match the ONNX model")
         self._session = session
         self._input_name = inputs[0].name
 
