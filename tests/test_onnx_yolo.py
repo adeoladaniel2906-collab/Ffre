@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pytest
+
+from oracle.models import BoundingBox2D
+from oracle.onnx_yolo import YOLOv8ONNXDetector
+
+
+@dataclass
+class FakeInput:
+    name: str = "images"
+
+
+class FakeSession:
+    def __init__(self, output: np.ndarray) -> None:
+        self.output = output
+        self.feed = None
+
+    def get_inputs(self) -> list[FakeInput]:
+        return [FakeInput()]
+
+    def run(self, output_names, input_feed):
+        self.feed = input_feed
+        return [self.output]
+
+
+def test_yolo_detector_preprocesses_and_decodes_letterboxed_image() -> None:
+    # Three candidates: two overlapping balls and one separate cup.
+    output = np.asarray(
+        [[
+            [320, 322, 100],
+            [320, 322, 100],
+            [100, 100, 100],
+            [100, 100, 100],
+            [0.9, 0.8, 0.1],
+            [0.1, 0.2, 0.95],
+        ]],
+        dtype=np.float32,
+    )
+    session = FakeSession(output)
+    detector = YOLOv8ONNXDetector(
+        "unused.onnx",
+        ("ball", "cup"),
+        input_size=(640, 640),
+        confidence_threshold=0.25,
+        iou_threshold=0.45,
+        session=session,
+    )
+    image = np.zeros((480, 640, 3), dtype=np.uint8)
+
+    detections = detector.detect(image)
+
+    assert session.feed is not None
+    tensor = session.feed["images"]
+    assert tensor.shape == (1, 3, 640, 640)
+    assert tensor.dtype == np.float32
+    assert len(detections) == 2
+    assert detections[0].label == "ball"
+    assert detections[0].bbox == BoundingBox2D(270, 190, 370, 290)
+    assert detections[1].label == "cup"
+    assert detections[0].detector_id == "0"
+
+
+def test_yolo_detector_accepts_transposed_output() -> None:
+    output = np.asarray(
+        [[320, 320, 80, 80, 0.9, 0.1]],
+        dtype=np.float32,
+    )
+    detector = YOLOv8ONNXDetector(
+        "unused.onnx",
+        ("ball", "cup"),
+        session=FakeSession(output),
+    )
+    detections = detector.detect(np.zeros((640, 640, 3), dtype=np.uint8))
+    assert len(detections) == 1
+    assert detections[0].label == "ball"
+
+
+def test_yolo_detector_rejects_bad_model_output_shape() -> None:
+    detector = YOLOv8ONNXDetector(
+        "unused.onnx",
+        ("ball", "cup"),
+        session=FakeSession(np.zeros((1, 7, 10), dtype=np.float32)),
+    )
+    with pytest.raises(ValueError, match="Unsupported YOLO output shape"):
+        detector.detect(np.zeros((640, 640, 3), dtype=np.uint8))
+
+
+def test_yolo_detector_validates_configuration() -> None:
+    session = FakeSession(np.zeros((1, 6, 1), dtype=np.float32))
+    with pytest.raises(ValueError, match="unique"):
+        YOLOv8ONNXDetector("unused.onnx", ("ball", "ball"), session=session)
+    with pytest.raises(ValueError, match="IoU"):
+        YOLOv8ONNXDetector(
+            "unused.onnx",
+            ("ball",),
+            iou_threshold=1.5,
+            session=session,
+        )
+
+
+def test_yolo_detector_rejects_non_image_input() -> None:
+    detector = YOLOv8ONNXDetector(
+        "unused.onnx",
+        ("ball",),
+        session=FakeSession(np.zeros((1, 5, 1), dtype=np.float32)),
+    )
+    with pytest.raises(ValueError, match="three-channel"):
+        detector.detect(np.zeros((20, 20), dtype=np.uint8))
