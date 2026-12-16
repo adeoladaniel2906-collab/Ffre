@@ -1,7 +1,12 @@
 import pytest
 
 from oracle.contacts import Plane
-from oracle.dynamics import ConstantAccelerationModel, simulate, simulate_sphere_plane
+from oracle.dynamics import (
+    ConstantAccelerationModel,
+    simulate,
+    simulate_sphere_pair,
+    simulate_sphere_plane,
+)
 from oracle.models import ObjectState
 
 
@@ -87,3 +92,52 @@ def test_sphere_plane_simulation_validates_parameters_even_without_steps() -> No
         simulate_sphere_plane(initial, 0.0, plane, 0.0, 0.1)
     with pytest.raises(ValueError, match="Restitution"):
         simulate_sphere_plane(initial, 0.5, plane, 0.0, 0.1, restitution=2.0)
+
+
+def test_two_sphere_simulation_records_elastic_collision() -> None:
+    sphere_a = ObjectState(
+        "a", "sphere", 0.0, (0.0, 0.0, 0.0), (1.0, 0.0, 0.0)
+    )
+    sphere_b = ObjectState(
+        "b", "sphere", 0.0, (1.5, 0.0, 0.0), (-1.0, 0.0, 0.0)
+    )
+    result = simulate_sphere_pair(
+        sphere_a,
+        0.5,
+        1.0,
+        sphere_b,
+        0.5,
+        1.0,
+        duration_s=0.4,
+        step_s=0.1,
+        restitution=1.0,
+    )
+    assert len(result.states_a) == 5
+    assert len(result.states_b) == 5
+    assert len(result.contact_events) == 1
+    assert result.states_a[3].velocity_mps == pytest.approx((-1.0, 0.0, 0.0))
+    assert result.states_b[3].velocity_mps == pytest.approx((1.0, 0.0, 0.0))
+
+
+def test_two_sphere_simulation_rejects_mixed_coordinate_frames() -> None:
+    sphere_a = ObjectState("a", "sphere", 0.0, (0.0, 0.0, 0.0))
+    sphere_b = ObjectState(
+        "b",
+        "sphere",
+        0.0,
+        (1.0, 0.0, 0.0),
+        coordinate_frame="camera",
+    )
+    with pytest.raises(ValueError, match="coordinate frame"):
+        simulate_sphere_pair(
+            sphere_a, 0.5, 1.0, sphere_b, 0.5, 1.0, 1.0, 0.1
+        )
+
+
+def test_two_sphere_simulation_validates_even_without_steps() -> None:
+    sphere_a = ObjectState("a", "sphere", 0.0, (0.0, 0.0, 0.0))
+    sphere_b = ObjectState("b", "sphere", 0.0, (1.0, 0.0, 0.0))
+    with pytest.raises(ValueError, match="mass"):
+        simulate_sphere_pair(
+            sphere_a, 0.5, 0.0, sphere_b, 0.5, 1.0, 0.0, 0.1
+        )
