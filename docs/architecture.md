@@ -111,3 +111,8 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 ## Image-plane kinematics
 
 `ImageKinematicsEstimator` derives per-track center, velocity, and acceleration from timestamped track observations. Units remain px, px/s, and px/s². It skips temporarily missed tracks and uses elapsed observation time on reacquisition. These measurements must not be interpreted as world-space physical quantities until camera calibration, perspective handling, and scene scale are available.
+
+
+## Coordinate-frame transforms
+
+`RigidTransform3D` maps camera-local points into the world frame using a proper orthonormal 3x3 rotation and a translation in metres. The inverse uses the rotation transpose. It rejects non-finite values, non-orthonormal matrices, and reflections. This provides a deterministic coordinate-frame conversion once extrinsics are known; it does not estimate camera extrinsics or scene scale from footage.
