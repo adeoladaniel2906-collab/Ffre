@@ -43,7 +43,7 @@ def test_pipeline_connects_frame_detection_and_tracking() -> None:
 def test_pipeline_preserves_empty_detection_frames_for_track_lifecycle() -> None:
     class IntermittentDetector:
         def detect(self, image: FakeImage) -> tuple[ObjectObservation, ...]:
-            if image.marker == 1:
+            if image.marker == 12:
                 return ()
             return MovingMarkerDetector().detect(image)
 
