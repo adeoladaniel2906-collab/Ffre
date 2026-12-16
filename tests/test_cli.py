@@ -325,3 +325,73 @@ def test_evaluate_cli_rejects_different_empty_snapshot_timestamps(
 
     assert main() == 2
     assert "share a timestamp" in capsys.readouterr().err
+
+
+def test_video_onnx_cli_parses_model_configuration() -> None:
+    args = build_parser().parse_args([
+        "video",
+        "track-onnx",
+        "clip.mp4",
+        "model.onnx",
+        "--classes",
+        "classes.json",
+        "--input-size",
+        "320", "480",
+        "--confidence",
+        "0.4",
+        "--iou",
+        "0.3",
+        "--stride",
+        "2",
+    ])
+    assert args.video_command == "track-onnx"
+    assert args.file == "clip.mp4"
+    assert args.model == "model.onnx"
+    assert args.classes == "classes.json"
+    assert args.input_size == [320, 480]
+    assert args.confidence == 0.4
+    assert args.iou == 0.3
+    assert args.stride == 2
+
+
+def test_video_onnx_cli_runs_with_supplied_class_names(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    import json
+    import sys
+
+    import oracle.onnx_yolo
+    import oracle.pipeline
+
+    classes_file = tmp_path / "classes.json"
+    classes_file.write_text(json.dumps(["ball", "cup"]), encoding="utf-8")
+    captured = {}
+
+    class FakeDetector:
+        def __init__(self, model_path, class_names, **kwargs):
+            captured["model_path"] = model_path
+            captured["class_names"] = class_names
+            captured["kwargs"] = kwargs
+
+    monkeypatch.setattr(oracle.onnx_yolo, "YOLOv8ONNXDetector", FakeDetector)
+    monkeypatch.setattr(oracle.pipeline, "analyze_video", lambda *args, **kwargs: iter(()))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "oracle",
+            "video",
+            "track-onnx",
+            "clip.mp4",
+            "model.onnx",
+            "--classes",
+            str(classes_file),
+        ],
+    )
+    from oracle.cli import main
+
+    assert main() == 0
+    assert captured["model_path"] == "model.onnx"
+    assert captured["class_names"] == ("ball", "cup")
+    assert captured["kwargs"]["input_size"] == (640, 640)
+    assert json.loads(capsys.readouterr().out)["summary"]["processed_frames"] == 0
