@@ -96,3 +96,8 @@ Predictions are stored separately from observations. Evaluation reports error me
 ## Implemented foundation
 
 The current slices provide immutable domain contracts, a CLI, deterministic motion prediction and evaluation, sphere-plane contact resolution, pinhole camera projection, a baseline centroid tracker, and optional video metadata/frame extraction. They deliberately do not claim end-to-end video understanding or metric 3D reconstruction.
+
+
+## Perception boundary
+
+Perception implementations consume decoded BGR frames and emit `ObjectObservation` values in pixel coordinates. The dependency-free `Detector` protocol keeps model-backed detectors replaceable. The initial optional HSV baseline uses configured colour bounds, external contours, a minimum area gate, and contour fill ratio. That score describes geometry only; it is not a calibrated probability or semantic identity. Detector output can feed the existing `FrameObservation` and tracker contracts. General object recognition, camera calibration, and 3D reconstruction remain separate future capabilities.
