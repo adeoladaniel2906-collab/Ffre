@@ -110,3 +110,83 @@ def simulate(
         )
         states.append(current)
     return SimulationResult(tuple(states), selected_model.name)
+
+from oracle.contacts import Plane, resolve_sphere_plane_contact
+
+
+@dataclass(frozen=True, slots=True)
+class SphereContactEvent:
+    timestamp_s: float
+    penetration_corrected_m: float
+    normal_impulse_mps: float
+
+
+@dataclass(frozen=True, slots=True)
+class SpherePlaneSimulationResult:
+    states: tuple[ObjectState, ...]
+    contact_events: tuple[SphereContactEvent, ...]
+    model_name: str
+
+
+def simulate_sphere_plane(
+    initial_state: ObjectState,
+    radius_m: float,
+    plane: Plane,
+    duration_s: float,
+    step_s: float,
+    restitution: float = 0.0,
+    model: ConstantAccelerationModel | None = None,
+) -> SpherePlaneSimulationResult:
+    """Simulate a sphere under constant acceleration against one static plane.
+
+    This is a discrete fixed-step baseline. Contact is resolved at sampled
+    positions; continuous collision detection and rotational dynamics are not
+    modeled, so users must choose a sufficiently small step for their scene.
+    """
+    if not isfinite(duration_s) or duration_s < 0:
+        raise ValueError("Duration must be finite and non-negative")
+    if not isfinite(step_s) or step_s <= 0:
+        raise ValueError("Step must be finite and positive")
+    steps_float = duration_s / step_s
+    steps = round(steps_float)
+    if abs(steps_float - steps) > 1e-9:
+        raise ValueError("Duration must be an exact multiple of step")
+
+    selected_model = model or ConstantAccelerationModel()
+    states = [initial_state]
+    events: list[SphereContactEvent] = []
+    current = initial_state
+    for index in range(1, steps + 1):
+        timestamp = initial_state.timestamp_s + index * step_s
+        advanced = selected_model.advance(current, timestamp)
+        contact = resolve_sphere_plane_contact(
+            advanced.position_m,
+            advanced.velocity_mps or (0.0, 0.0, 0.0),
+            radius_m,
+            plane,
+            restitution,
+        )
+        if contact.collided:
+            events.append(
+                SphereContactEvent(
+                    timestamp_s=timestamp,
+                    penetration_corrected_m=contact.penetration_corrected_m,
+                    normal_impulse_mps=contact.normal_impulse_mps,
+                )
+            )
+        current = ObjectState(
+            object_id=advanced.object_id,
+            label=advanced.label,
+            timestamp_s=timestamp,
+            position_m=contact.position_m,
+            velocity_mps=contact.velocity_mps,
+            acceleration_mps2=advanced.acceleration_mps2,
+            confidence=advanced.confidence,
+            coordinate_frame=advanced.coordinate_frame,
+        )
+        states.append(current)
+    return SpherePlaneSimulationResult(
+        states=tuple(states),
+        contact_events=tuple(events),
+        model_name=selected_model.name,
+    )
