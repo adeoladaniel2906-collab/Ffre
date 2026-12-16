@@ -8,6 +8,7 @@ association algorithms are introduced.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 
 from oracle.models import BoundingBox2D, FrameObservation
 
@@ -18,8 +19,8 @@ class TrackConfig:
     max_missed_frames: int = 2
 
     def __post_init__(self) -> None:
-        if self.max_center_distance_px <= 0:
-            raise ValueError("Maximum center distance must be positive")
+        if not isfinite(self.max_center_distance_px) or self.max_center_distance_px <= 0:
+            raise ValueError("Maximum center distance must be finite and positive")
         if self.max_missed_frames < 0:
             raise ValueError("Maximum missed frames cannot be negative")
 
