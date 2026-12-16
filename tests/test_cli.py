@@ -89,3 +89,31 @@ def test_video_track_color_emits_frame_json_and_summary(monkeypatch, capsys) -> 
         "detections": 0,
         "unique_track_ids": 1,
     }
+
+
+def test_bounce_simulation_cli_runs_and_reports_contact(monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "oracle",
+            "simulate",
+            "bounce",
+            "--height", "0.5",
+            "--vertical-velocity", "-2",
+            "--radius", "0.5",
+            "--restitution", "1",
+            "--duration", "0.2",
+            "--step", "0.1",
+        ],
+    )
+    from oracle.cli import main
+
+    assert main() == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["summary"]["sample_count"] == 3
+    assert output["summary"]["contact_count"] == 1
+    assert output["states"][1]["velocity_mps"][1] > 0
