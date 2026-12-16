@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import isfinite
 
-from oracle.models import Vector3
+from oracle.models import ObjectObservation, ObjectState, Vector3
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,3 +148,32 @@ class RigidTransform3D:
             sum(self.rotation[row][column] * relative[row] for row in range(3))
             for column in range(3)
         )  # type: ignore[return-value]
+
+
+def back_project_observation(
+    observation: ObjectObservation,
+    object_id: str,
+    timestamp_s: float,
+    depth_m: float,
+    camera: CameraModel,
+    camera_to_world: RigidTransform3D,
+) -> ObjectState:
+    """Convert a tracked image observation into a world point using known depth.
+
+    The bounding-box center is used as the image point. Depth must be supplied
+    by a depth sensor or another explicit measurement; it is never guessed from
+    the bounding box. The resulting position is in metres in the world frame.
+    """
+    center = observation.bbox.center
+    intrinsics = camera.intrinsics
+    if not 0 <= center[0] < intrinsics.width_px or not 0 <= center[1] < intrinsics.height_px:
+        raise ValueError("Observation center lies outside the calibrated image")
+    position = camera.back_project_world(center, depth_m, camera_to_world)
+    return ObjectState(
+        object_id=object_id,
+        label=observation.label,
+        timestamp_s=timestamp_s,
+        position_m=position,
+        confidence=observation.confidence,
+        coordinate_frame="world",
+    )
