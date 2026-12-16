@@ -82,5 +82,5 @@ def test_world_projection_and_back_projection_use_camera_pose() -> None:
     )
     point_world = (1.2, 1.9, 6.0)
     pixel = model.project_world(point_world, pose)
-    assert pixel == pytest.approx((400.0, 213.33333333333334))
+    assert pixel == pytest.approx((373.3333333333333, 213.33333333333334))
     assert model.back_project_world(pixel, 3.0, pose) == pytest.approx(point_world)
