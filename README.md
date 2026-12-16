@@ -203,3 +203,12 @@ The contact library also includes a frictionless sphere-sphere impulse solver wi
 
 
 The dynamics module can also simulate an isolated pair of spheres with `simulate_sphere_pair`. It returns both timestamped trajectories and pair-contact events, using the same constant-acceleration model and inverse-mass contact solver. This is still a two-body translational experiment, not a general multi-body engine.
+
+
+Run a two-sphere collision experiment from the CLI:
+
+```bash
+oracle simulate pair --a-position 0 0 0 --a-velocity 1 0 0 --b-position 1.5 0 0 --b-velocity -1 0 0 --a-radius 0.5 --b-radius 0.5 --restitution 1 --duration 0.4 --step 0.1
+```
+
+The command records both trajectories, pair-contact impulses, and all initial parameters in JSON. The shared acceleration defaults to zero; set `--acceleration AX AY AZ` to apply a constant acceleration to both spheres.
