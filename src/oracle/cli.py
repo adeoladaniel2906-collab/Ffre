@@ -85,6 +85,9 @@ def _world_state_from_document(document: object) -> WorldState:
     """Parse untrusted JSON data into validated domain objects."""
     if not isinstance(document, dict):
         raise TypeError("Top-level JSON value must be an object")
+    schema_version = document.get("schema_version", 1)
+    if type(schema_version) is not int or schema_version != 1:
+        raise ValueError(f"Unsupported world-state schema version: {schema_version!r}")
     required = {"timestamp_s", "objects"}
     missing = required.difference(document)
     if missing:
@@ -211,6 +214,7 @@ def main() -> int:
             )
             print(json.dumps({
                 "status": "valid",
+                "schema_version": 1,
                 "timestamp_s": world.timestamp_s,
                 "object_count": len(world.objects),
                 "coordinate_frame": coordinate_frame,
