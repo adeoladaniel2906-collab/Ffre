@@ -154,3 +154,6 @@ The `oracle predict` command advances each object in a validated world snapshot 
 ## Model-backed detector adapter
 
 `YOLOv8ONNXDetector` is an optional adapter for raw YOLOv8/YOLO11-style ONNX detection heads. It expects one batch of `4 + class_count` channels (center-x, center-y, width, height, and class scores), uses letterbox preprocessing, restores boxes to original image coordinates, filters by confidence, and applies deterministic class-wise NMS. Class names and model weights are explicit inputs. The adapter does not claim compatibility with exports that include an objectness channel, end-to-end NMS outputs, segmentation heads, or arbitrary ONNX layouts. Install `onnxruntime` alongside the `vision` extra to use it.
+
+
+The CLI's `oracle video track-onnx` command accepts a model path and a JSON array of class names, then routes decoded frames through the same streaming detector, tracker, and image-kinematics pipeline used by the HSV baseline. ONNX Runtime is loaded only when this command or the detector is actually used.
