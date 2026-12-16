@@ -120,8 +120,8 @@ class YOLOv8ONNXDetector:
             self.input_width / original_width,
             self.input_height / original_height,
         )
-        resized_width = max(1, round(original_width * scale))
-        resized_height = max(1, round(original_height * scale))
+        resized_width = min(self.input_width, max(1, round(original_width * scale)))
+        resized_height = min(self.input_height, max(1, round(original_height * scale)))
         resized = cv2.resize(frame, (resized_width, resized_height))
         pad_left = (self.input_width - resized_width) // 2
         pad_top = (self.input_height - resized_height) // 2
