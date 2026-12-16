@@ -159,7 +159,9 @@ def main() -> int:
 
             world = _load_world_state(args.file)
             if not isfinite(args.target_time) or args.target_time <= world.timestamp_s:
-                raise ValueError("Target time must be finite and later than the source snapshot")
+                raise ValueError(
+                    "Target time must be finite and later than the source snapshot"
+                )
             model = ConstantAccelerationModel(
                 tuple(args.default_acceleration)
             )
