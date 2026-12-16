@@ -4,10 +4,10 @@ from dataclasses import dataclass
 
 import pytest
 
-np = pytest.importorskip("numpy")
-
 from oracle.models import BoundingBox2D
 from oracle.onnx_yolo import YOLOv8ONNXDetector
+
+np = pytest.importorskip("numpy")
 
 
 @dataclass
