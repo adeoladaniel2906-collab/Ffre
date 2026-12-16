@@ -65,6 +65,25 @@ class CameraModel:
             depth_m,
         )
 
+    def project_world(
+        self,
+        point_world_m: Vector3,
+        camera_to_world: RigidTransform3D,
+    ) -> tuple[float, float]:
+        """Project a world-frame point using a known camera pose."""
+        point_camera = camera_to_world.inverse_transform_point(point_world_m)
+        return self.project(point_camera)
+
+    def back_project_world(
+        self,
+        pixel_xy: tuple[float, float],
+        depth_m: float,
+        camera_to_world: RigidTransform3D,
+    ) -> Vector3:
+        """Back-project a pixel and optical depth directly into world coordinates."""
+        point_camera = self.back_project(pixel_xy, depth_m)
+        return camera_to_world.transform_point(point_camera)
+
 
 @dataclass(frozen=True, slots=True)
 class RigidTransform3D:
