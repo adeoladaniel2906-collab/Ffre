@@ -440,7 +440,7 @@ def test_doctor_reports_optional_dependency_availability(monkeypatch, capsys) ->
     assert report["core"] == "available"
     assert isinstance(report["optional"]["vision"], bool)
     assert isinstance(report["optional"]["onnx_runtime"], bool)
-    assert report["optional"]["onnx_detector_ready"] == (
+    assert report["optional"]["onnx_dependencies_available"] == (
         report["optional"]["vision"] and report["optional"]["onnx_runtime"]
     )
 
