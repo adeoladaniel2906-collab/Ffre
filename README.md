@@ -28,7 +28,7 @@ ORACLE is a modular world-understanding and simulation system. It is designed to
 
 ## Current status
 
-The repository is being built in vertical slices. The initial foundation defines validated world-state data structures, a command-line entry point, and continuous integration. Perception and simulation capabilities will be added only with measurable tests and documented limitations.
+The implemented foundation includes validated domain models, constant-acceleration dynamics, prediction evaluation, sphere-plane contact mechanics, pinhole camera geometry, and a deterministic centroid tracker. The optional OpenCV video adapter can inspect a file and extract timestamped frames without making OpenCV a core dependency. General object detection, robust tracking in crowded footage, camera calibration, and metric 3D reconstruction remain future work.
 
 ## Development
 
@@ -36,10 +36,17 @@ Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 python -m pip install -e ".[dev]"
 pytest
 oracle --help
+```
+
+Install optional video support:
+
+```bash
+python -m pip install -e ".[vision]"
+oracle video inspect path/to/video.mp4
 ```
 
 ## Project layout
@@ -47,6 +54,12 @@ oracle --help
 ```text
 src/oracle/
   models.py       # Core typed world-state contracts
+  video.py        # Optional OpenCV video ingestion
+  camera.py       # Pinhole camera geometry
+  tracking.py     # Baseline multi-object association
+  dynamics.py     # Deterministic motion models
+  contacts.py     # Sphere-plane contact mechanics
+  evaluation.py   # Prediction error metrics
   cli.py          # Command-line interface
 tests/
 docs/
