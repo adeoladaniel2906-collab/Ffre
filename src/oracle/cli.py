@@ -96,6 +96,15 @@ def main() -> int:
                         }
                         for item in result.observation.objects
                     ],
+                    "motion": [
+                        {
+                            "track_id": state.track_id,
+                            "center_px": state.center_px,
+                            "velocity_px_s": state.velocity_px_s,
+                            "acceleration_px_s2": state.acceleration_px_s2,
+                        }
+                        for state in result.motion
+                    ],
                     "tracks": [
                         {
                             "track_id": track.track_id,
