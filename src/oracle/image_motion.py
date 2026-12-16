@@ -44,6 +44,9 @@ class ImageKinematicsEstimator:
         the actual elapsed observation time, not the number of processed frames.
         """
         states: list[ImageMotionState] = []
+        active_ids = {track.track_id for track in tracks}
+        if len(active_ids) != len(tracks):
+            raise ValueError("Track IDs must be unique within an update")
         for track in tracks:
             if track.missed_frames:
                 continue
@@ -91,4 +94,6 @@ class ImageKinematicsEstimator:
                     acceleration_px_s2=acceleration,
                 )
             )
+        for stale_id in self._history.keys() - active_ids:
+            del self._history[stale_id]
         return tuple(states)
