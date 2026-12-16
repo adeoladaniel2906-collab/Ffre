@@ -111,3 +111,24 @@ def test_yolo_detector_rejects_non_image_input() -> None:
     )
     with pytest.raises(ValueError, match="three-channel"):
         detector.detect(np.zeros((20, 20), dtype=np.uint8))
+
+
+def test_yolo_nms_does_not_suppress_overlapping_different_classes() -> None:
+    output = np.asarray(
+        [[
+            [320, 320],
+            [320, 320],
+            [100, 100],
+            [100, 100],
+            [0.9, 0.1],
+            [0.1, 0.95],
+        ]],
+        dtype=np.float32,
+    )
+    detector = YOLOv8ONNXDetector(
+        "unused.onnx",
+        ("ball", "cup"),
+        session=FakeSession(output),
+    )
+    detections = detector.detect(np.zeros((640, 640, 3), dtype=np.uint8))
+    assert [item.label for item in detections] == ["ball", "cup"]
