@@ -95,7 +95,7 @@ Predictions are stored separately from observations. Evaluation reports error me
 
 ## Implemented foundation
 
-The current slices provide immutable domain contracts, a CLI, deterministic motion prediction and evaluation, sphere-plane contact resolution, pinhole camera projection, a baseline centroid tracker, and optional video metadata/frame extraction. They deliberately do not claim end-to-end video understanding or metric 3D reconstruction.
+The current implementation provides validated domain contracts, optional video decoding, an HSV detector, streaming perception and centroid tracking, image-plane and world-space kinematics, pinhole projection with calibrated rigid transforms, explicit-depth observation back-projection, deterministic motion prediction, fixed-step sphere-plane simulation, coordinate-frame-aware evaluation, and CLI experiments. It deliberately does not claim general semantic video understanding, automatic calibration, monocular depth recovery, or general-purpose rigid-body simulation.
 
 
 ## Perception boundary
