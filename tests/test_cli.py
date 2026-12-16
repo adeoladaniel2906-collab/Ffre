@@ -443,3 +443,38 @@ def test_doctor_reports_optional_dependency_availability(monkeypatch, capsys) ->
     assert report["optional"]["onnx_detector_ready"] == (
         report["optional"]["vision"] and report["optional"]["onnx_runtime"]
     )
+
+
+def test_two_sphere_simulation_cli_runs_and_reports_collision(
+    monkeypatch, capsys
+) -> None:
+    import json
+    import sys
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "oracle",
+            "simulate",
+            "pair",
+            "--a-position", "0", "0", "0",
+            "--a-velocity", "1", "0", "0",
+            "--b-position", "1.5", "0", "0",
+            "--b-velocity", "-1", "0", "0",
+            "--a-radius", "0.5",
+            "--b-radius", "0.5",
+            "--restitution", "1",
+            "--duration", "0.4",
+            "--step", "0.1",
+        ],
+    )
+    from oracle.cli import main
+
+    assert main() == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["summary"]["sample_count"] == 5
+    assert output["summary"]["contact_count"] == 1
+    assert output["states_a"][3]["velocity_mps"] == [-1.0, 0.0, 0.0]
+    assert output["states_b"][3]["velocity_mps"] == [1.0, 0.0, 0.0]
+    assert output["parameters"]["restitution"] == 1.0
