@@ -20,8 +20,8 @@ def test_video_track_color_cli_parses_configuration() -> None:
     assert args.command == "video"
     assert args.video_command == "track-color"
     assert args.file == "sample.mp4"
-    assert args.hsv_lower == (20, 80, 90)
-    assert args.hsv_upper == (35, 255, 255)
+    assert args.hsv_lower == [20, 80, 90]
+    assert args.hsv_upper == [35, 255, 255]
     assert args.label == "yellow-ball"
     assert args.min_area == 42
     assert args.stride == 3
