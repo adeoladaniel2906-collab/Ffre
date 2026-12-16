@@ -120,3 +120,12 @@ The command returns sampled metric states, contact events, and a summary as JSON
 
 
 `oracle inspect world.json` validates the complete document against ORACLE's `WorldState` and `ObjectState` contracts, including timestamps, finite 3D vectors, unique IDs, and a shared coordinate frame. Optional velocity, acceleration, confidence, coordinate frame, and metadata fields are supported.
+
+
+Compare predictions with later observations using two validated world-state files:
+
+```bash
+oracle evaluate predicted.json observed.json
+```
+
+The report includes matched-object count, mean position error, RMSE, maximum error, and unmatched IDs. Comparisons are rejected when timestamps or coordinate frames do not agree.
