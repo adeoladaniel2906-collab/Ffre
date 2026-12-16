@@ -101,3 +101,6 @@ The physics baseline also includes a fixed-step sphere-versus-plane experiment t
 
 
 `back_project_observation` converts a tracked bounding-box center into a metric `ObjectState` when camera intrinsics, camera pose, and measured optical depth are supplied. This is the explicit bridge from image detections to world coordinates; without depth and calibration, ORACLE keeps observations in pixel space rather than inventing 3D positions.
+
+
+For objects reconstructed in metric world coordinates, `WorldKinematicsEstimator` derives velocity and acceleration from timestamped `WorldState` snapshots. It supports irregular observation intervals, preserves coordinate-frame labels, and resets history when an object disappears from a snapshot. It does not derive metric motion directly from raw pixels.
