@@ -109,7 +109,7 @@ For objects reconstructed in metric world coordinates, `WorldKinematicsEstimator
 Run the built-in bouncing-sphere experiment without extra dependencies:
 
 ```bash
-oracle simulate bounce --height 2 --radius 0.1 --restitution 0.8 --duration 2 --step 0.0166667
+oracle simulate bounce --height 2 --radius 0.1 --restitution 0.8 --duration 2
 ```
 
 The command returns sampled metric states, contact events, and a summary as JSON. Tune the step size for the scene; the solver is discrete and does not provide continuous collision detection.
