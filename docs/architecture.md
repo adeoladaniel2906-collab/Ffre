@@ -48,6 +48,10 @@ Dependency-free Python types for observations, tracked objects, world states, pr
 
 Media decoding, image processing, object detectors, and sensor integrations live behind adapters. Optional dependencies must not leak into the core package.
 
+### Video ingestion
+
+The optional OpenCV adapter reports stream metadata and yields decoded frames with their original frame indices, timestamps, and dimensions. A configurable stride reduces downstream processing without changing source timing. The adapter decodes sequentially and releases its capture on completion or failure. Install video support with `pip install -e ".[vision]"`. Decoder-reported FPS and frame counts are metadata, not guaranteed ground truth for variable-frame-rate or damaged files. Frame extraction is not object detection or scene understanding.
+
 ### Tracking and estimation
 
 The current centroid tracker performs deterministic, one-to-one, label-gated nearest-centroid association with a configurable distance gate and missed-frame lifetime. It is a baseline, not a robust identity tracker: occlusion, crossing trajectories, camera motion, and crowded scenes require stronger association and motion models.
@@ -64,7 +68,7 @@ The first contact primitive resolves a sphere against an infinite static plane u
 
 ### Dynamics and simulation
 
-Each model must declare assumptions, units, integration method, and supported operating conditions. The first physical model will be constant-acceleration motion with deterministic numerical tests.
+Each model must declare assumptions, units, integration method, and supported operating conditions. The first physical model is constant-acceleration motion with deterministic numerical tests.
 
 ### Evaluation
 
@@ -89,6 +93,6 @@ Predictions are stored separately from observations. Evaluation reports error me
 - Prefer deterministic baselines before learned models.
 - Never claim a physical quantity is measured when it is only inferred.
 
-## Initial implementation
+## Implemented foundation
 
-The initial slices provide immutable domain contracts, a CLI, deterministic motion prediction and evaluation, sphere-plane contact resolution, pinhole camera projection, and a baseline centroid tracker. They deliberately do not claim end-to-end video understanding or metric 3D reconstruction. Those capabilities will be implemented as independently testable stages.
+The current slices provide immutable domain contracts, a CLI, deterministic motion prediction and evaluation, sphere-plane contact resolution, pinhole camera projection, a baseline centroid tracker, and optional video metadata/frame extraction. They deliberately do not claim end-to-end video understanding or metric 3D reconstruction.
