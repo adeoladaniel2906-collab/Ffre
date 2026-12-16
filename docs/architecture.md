@@ -137,3 +137,6 @@ Prediction evaluation compares only shared object IDs at the same timestamp and 
 
 
 The CLI exposes the sphere-plane baseline as `oracle simulate bounce`. It runs without the optional vision extra and emits the full sampled trajectory and contact-event records as JSON, making the deterministic physics core directly inspectable.
+
+
+A `WorldState` is a single-frame snapshot: every contained object must share the snapshot timestamp and coordinate frame. Camera-relative detections must be transformed before they are combined with world-frame objects or passed to world-space dynamics.
