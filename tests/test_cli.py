@@ -118,6 +118,8 @@ def test_bounce_simulation_cli_runs_and_reports_contact(monkeypatch, capsys) -> 
     output = json.loads(capsys.readouterr().out)
     assert output["summary"]["sample_count"] == 3
     assert output["summary"]["contact_count"] == 1
+    assert output["parameters"]["sphere_radius_m"] == 0.5
+    assert output["parameters"]["restitution"] == 1.0
     assert output["states"][1]["velocity_mps"][1] > 0
 
 
@@ -286,6 +288,8 @@ def test_predict_cli_advances_world_state(tmp_path, monkeypatch, capsys) -> None
     output = json.loads(capsys.readouterr().out)
     predicted = output["world_state"]
     assert output["model"] == "constant_acceleration"
+    assert output["parameters"]["target_timestamp_s"] == 2.0
+    assert output["parameters"]["default_acceleration_mps2"] == [0.0, 0.0, 0.0]
     assert predicted["timestamp_s"] == 2.0
     assert predicted["objects"][0]["position_m"] == [0.0, 5.0, 0.0]
     assert predicted["objects"][0]["velocity_mps"] == [0.0, 3.0, 0.0]
