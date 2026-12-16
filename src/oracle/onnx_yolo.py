@@ -81,7 +81,7 @@ class YOLOv8ONNXDetector:
         self._session = session
         self._input_name = inputs[0].name
 
-    def _preprocess(self, image: Any) -> tuple[Any, float, float, int, int]:
+    def _preprocess(self, image: Any) -> tuple[Any, float, float, int, int, int, int]:
         try:
             import cv2
             import numpy as np
@@ -127,6 +127,8 @@ class YOLOv8ONNXDetector:
             resized_height / original_height,
             pad_left,
             pad_top,
+            original_width,
+            original_height,
         )
 
     @staticmethod
@@ -237,11 +239,18 @@ class YOLOv8ONNXDetector:
 
     def detect(self, image: Any) -> tuple[ObjectObservation, ...]:
         """Detect objects and return boxes in original-image pixel coordinates."""
-        tensor, scale_x, scale_y, pad_left, pad_top = self._preprocess(image)
+        (
+            tensor,
+            scale_x,
+            scale_y,
+            pad_left,
+            pad_top,
+            width,
+            height,
+        ) = self._preprocess(image)
         outputs = self._session.run(None, {self._input_name: tensor})
         if not outputs:
             raise ValueError("ONNX model returned no outputs")
-        height, width = image.shape[:2]
         return self._decode(
             outputs[0],
             width,
