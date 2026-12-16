@@ -89,3 +89,19 @@ def test_pose_estimation_rejects_non_finite_points(camera: CameraModel) -> None:
     image_points = tuple(camera.project(point) for point in landmarks())
     with pytest.raises(ValueError, match="finite"):
         estimate_camera_pose(points, image_points, camera)
+
+
+def test_pose_ransac_rejects_a_bad_landmark_correspondence(
+    camera: CameraModel,
+) -> None:
+    points = landmarks()
+    image_points = [camera.project(point) for point in points]
+    image_points[-1] = (
+        image_points[-1][0] + 120.0,
+        image_points[-1][1] - 90.0,
+    )
+
+    result = estimate_camera_pose(points, image_points, camera)
+
+    assert result.inlier_count == len(points) - 1
+    assert result.reprojection_rmse_px < 1e-3
