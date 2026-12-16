@@ -172,3 +172,6 @@ The external JSON contract is defined in `schemas/world-state.v1.schema.json`. C
 ## Sphere-sphere contact
 
 `resolve_sphere_sphere_contact` handles pairwise spherical contact using inverse-mass-weighted positional correction and a frictionless normal impulse. For isolated pair interactions it conserves linear momentum and applies restitution. It is a primitive, not a complete multi-body solver: no friction, spin, angular inertia, persistent contact manifold, or iterative constraint resolution is included.
+
+
+`simulate_sphere_pair` advances two objects with a shared constant-acceleration model and resolves pair contacts at each fixed step. It requires distinct IDs, matching initial timestamps, and a shared coordinate frame. It records both trajectories and collision impulses, but does not handle a third body or rotational dynamics.
