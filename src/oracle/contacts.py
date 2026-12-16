@@ -88,3 +88,112 @@ def resolve_sphere_plane_contact(
         penetration_corrected_m=penetration,
         normal_impulse_mps=impulse,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SpherePairContactResult:
+    position_a_m: Vector3
+    velocity_a_mps: Vector3
+    position_b_m: Vector3
+    velocity_b_mps: Vector3
+    collided: bool
+    penetration_corrected_m: float
+    normal_impulse_kg_mps: float
+
+
+def resolve_sphere_sphere_contact(
+    position_a_m: Vector3,
+    velocity_a_mps: Vector3,
+    radius_a_m: float,
+    mass_a_kg: float,
+    position_b_m: Vector3,
+    velocity_b_mps: Vector3,
+    radius_b_m: float,
+    mass_b_kg: float,
+    restitution: float = 0.0,
+) -> SpherePairContactResult:
+    """Resolve two spherical bodies with a frictionless normal impulse.
+
+    Penetration correction is distributed by inverse mass. The impulse
+    conserves linear momentum and applies the requested coefficient of
+    restitution. Coincident centers use the opposite relative-velocity axis,
+    or +X as a deterministic fallback when both velocities also match.
+    """
+    vectors = (*position_a_m, *velocity_a_mps, *position_b_m, *velocity_b_mps)
+    if any(len(vector) != 3 for vector in (
+        position_a_m, velocity_a_mps, position_b_m, velocity_b_mps
+    )):
+        raise ValueError("Sphere positions and velocities must have three coordinates")
+    if not all(isfinite(value) for value in vectors):
+        raise ValueError("Sphere positions and velocities must be finite")
+    if not isfinite(radius_a_m) or radius_a_m <= 0:
+        raise ValueError("Sphere A radius must be finite and positive")
+    if not isfinite(radius_b_m) or radius_b_m <= 0:
+        raise ValueError("Sphere B radius must be finite and positive")
+    if not isfinite(mass_a_kg) or mass_a_kg <= 0:
+        raise ValueError("Sphere A mass must be finite and positive")
+    if not isfinite(mass_b_kg) or mass_b_kg <= 0:
+        raise ValueError("Sphere B mass must be finite and positive")
+    if not isfinite(restitution) or not 0.0 <= restitution <= 1.0:
+        raise ValueError("Restitution must be between 0 and 1")
+
+    displacement = _sub(position_b_m, position_a_m)
+    distance = _norm(displacement)
+    combined_radius = radius_a_m + radius_b_m
+    penetration = combined_radius - distance
+    if penetration < 0:
+        return SpherePairContactResult(
+            position_a_m,
+            velocity_a_mps,
+            position_b_m,
+            velocity_b_mps,
+            False,
+            0.0,
+            0.0,
+        )
+
+    relative_velocity = _sub(velocity_b_mps, velocity_a_mps)
+    if distance > 1e-12:
+        normal = tuple(component / distance for component in displacement)
+    else:
+        relative_speed = _norm(relative_velocity)
+        normal = (
+            tuple(-component / relative_speed for component in relative_velocity)
+            if relative_speed > 1e-12
+            else (1.0, 0.0, 0.0)
+        )
+
+    inverse_mass_a = 1.0 / mass_a_kg
+    inverse_mass_b = 1.0 / mass_b_kg
+    inverse_mass_sum = inverse_mass_a + inverse_mass_b
+    correction_scale = penetration / inverse_mass_sum
+    corrected_a = _add_scaled(
+        position_a_m, normal, -correction_scale * inverse_mass_a
+    )
+    corrected_b = _add_scaled(
+        position_b_m, normal, correction_scale * inverse_mass_b
+    )
+
+    normal_speed = _dot(relative_velocity, normal)
+    if normal_speed < 0:
+        impulse = -(1.0 + restitution) * normal_speed / inverse_mass_sum
+        corrected_velocity_a = _add_scaled(
+            velocity_a_mps, normal, -impulse * inverse_mass_a
+        )
+        corrected_velocity_b = _add_scaled(
+            velocity_b_mps, normal, impulse * inverse_mass_b
+        )
+    else:
+        impulse = 0.0
+        corrected_velocity_a = velocity_a_mps
+        corrected_velocity_b = velocity_b_mps
+
+    return SpherePairContactResult(
+        position_a_m=corrected_a,
+        velocity_a_mps=corrected_velocity_a,
+        position_b_m=corrected_b,
+        velocity_b_mps=corrected_velocity_b,
+        collided=True,
+        penetration_corrected_m=penetration,
+        normal_impulse_kg_mps=impulse,
+    )
