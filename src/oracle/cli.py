@@ -139,7 +139,12 @@ def _load_world_state(path: str) -> WorldState:
         return _world_state_from_document(json.load(stream))
 
 
-def _stream_video_analysis(path: str, detector: object, stride: int) -> int:
+def _stream_video_analysis(
+    path: str,
+    detector: object,
+    stride: int,
+    configuration: dict[str, object] | None = None,
+) -> int:
     """Emit newline-delimited frame detections, tracks, motion, and a summary."""
     from oracle.pipeline import analyze_video
 
@@ -184,6 +189,7 @@ def _stream_video_analysis(path: str, detector: object, stride: int) -> int:
             "processed_frames": frame_count,
             "detections": detection_count,
             "unique_track_ids": len(track_ids),
+            "configuration": configuration or {},
         }
     }))
     return 0
@@ -338,7 +344,20 @@ def main() -> int:
                 confidence_threshold=args.confidence,
                 iou_threshold=args.iou,
             )
-            return _stream_video_analysis(args.file, detector, args.stride)
+            return _stream_video_analysis(
+                args.file,
+                detector,
+                args.stride,
+                {
+                    "detector": "yolov8-onnx",
+                    "model_path": args.model,
+                    "class_names": class_names,
+                    "input_size": args.input_size,
+                    "confidence_threshold": args.confidence,
+                    "iou_threshold": args.iou,
+                    "stride": args.stride,
+                },
+            )
         except (OSError, RuntimeError, TypeError, ValueError, json.JSONDecodeError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
@@ -352,7 +371,19 @@ def main() -> int:
                 label=args.label,
                 min_area_px=args.min_area,
             )
-            return _stream_video_analysis(args.file, detector, args.stride)
+            return _stream_video_analysis(
+                args.file,
+                detector,
+                args.stride,
+                {
+                    "detector": "hsv-color",
+                    "hsv_lower": args.hsv_lower,
+                    "hsv_upper": args.hsv_upper,
+                    "label": args.label,
+                    "min_area_px": args.min_area,
+                    "stride": args.stride,
+                },
+            )
         except (OSError, RuntimeError, TypeError, ValueError) as exc:
             print(f"oracle: {exc}", file=sys.stderr)
             return 2
