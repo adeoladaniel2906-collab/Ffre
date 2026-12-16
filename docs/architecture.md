@@ -175,3 +175,6 @@ The external JSON contract is defined in `schemas/world-state.v1.schema.json`. C
 
 
 `simulate_sphere_pair` advances two objects with a shared constant-acceleration model and resolves pair contacts at each fixed step. It requires distinct IDs, matching initial timestamps, and a shared coordinate frame. It records both trajectories and collision impulses, but does not handle a third body or rotational dynamics.
+
+
+The CLI exposes this pair experiment as `oracle simulate pair`, emitting both sampled trajectories and the run parameters. It remains a two-sphere translational simulation; adding more bodies would require a broad-phase collision stage and iterative contact constraint solver rather than simply repeating pair calls in arbitrary order.
