@@ -157,6 +157,7 @@ def test_inspect_cli_validates_full_world_state_document(tmp_path, monkeypatch, 
     output = json.loads(capsys.readouterr().out)
     assert output == {
         "status": "valid",
+        "schema_version": 1,
         "timestamp_s": 1.0,
         "object_count": 1,
         "coordinate_frame": "world",
@@ -407,3 +408,19 @@ def test_video_onnx_cli_runs_with_supplied_class_names(
     assert captured["class_names"] == ("ball", "cup")
     assert captured["kwargs"]["input_size"] == (640, 640)
     assert json.loads(capsys.readouterr().out)["summary"]["processed_frames"] == 0
+
+
+def test_inspect_cli_rejects_unsupported_schema_version(tmp_path, monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    path = tmp_path / "future-schema.json"
+    path.write_text(
+        json.dumps({"schema_version": 2, "timestamp_s": 1.0, "objects": []}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["oracle", "inspect", str(path)])
+    from oracle.cli import main
+
+    assert main() == 2
+    assert "Unsupported world-state schema version" in capsys.readouterr().err
