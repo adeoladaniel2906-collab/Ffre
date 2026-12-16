@@ -19,7 +19,9 @@ def test_position_metrics() -> None:
 
 
 def test_unmatched_ids_are_reported() -> None:
-    report = evaluate_positions((state("predicted-only", (0, 0, 0)),), (state("observed-only", (0, 0, 0)),))
+    predicted = (state("predicted-only", (0, 0, 0)),)
+    observed = (state("observed-only", (0, 0, 0)),)
+    report = evaluate_positions(predicted, observed)
     assert report.matched_objects == 0
     assert report.unmatched_prediction_ids == ("predicted-only",)
     assert report.unmatched_observation_ids == ("observed-only",)
