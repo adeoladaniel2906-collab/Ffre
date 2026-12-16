@@ -1,0 +1,62 @@
+# ORACLE
+
+**An open research platform for turning observations of the physical world into structured, testable, predictive models.**
+
+ORACLE is a modular world-understanding and simulation system. It is designed to connect visual observations, object tracking, spatial state estimation, physical reasoning, simulation, and prediction evaluation through explicit, inspectable data contracts.
+
+> Research software, not a claim of general intelligence. Every estimate should carry provenance, units, and uncertainty where available.
+
+## What ORACLE is intended to become
+
+1. **Perception:** ingest images and video and produce timestamped observations.
+2. **Tracking:** associate observations over time and maintain persistent object identities.
+3. **World state:** represent objects, geometry, coordinate frames, and relationships.
+4. **Dynamics:** estimate motion and physical parameters from observations.
+5. **Simulation:** run explicit models forward in time.
+6. **Evaluation:** compare predictions with later observations and quantify error.
+7. **Experimentation:** generate repeatable experiments and preserve their inputs, parameters, and results.
+
+## Engineering principles
+
+- Modular boundaries and versioned data contracts.
+- Deterministic core logic wherever possible.
+- Explicit SI units and coordinate-frame conventions.
+- No silent conversion of unknown values into facts.
+- Reproducible experiments with recorded configuration.
+- Tests for mathematical invariants and failure cases.
+- Optional heavyweight computer-vision dependencies, never required for core data models.
+
+## Current status
+
+The repository is being built in vertical slices. The initial foundation defines validated world-state data structures, a command-line entry point, and continuous integration. Perception and simulation capabilities will be added only with measurable tests and documented limitations.
+
+## Development
+
+Requires Python 3.11 or newer.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m pip install -e ".[dev]"
+pytest
+oracle --help
+```
+
+## Project layout
+
+```text
+src/oracle/
+  models.py       # Core typed world-state contracts
+  cli.py          # Command-line interface
+tests/
+docs/
+  architecture.md
+```
+
+## Safety and scope
+
+ORACLE analyzes supplied media and structured observations. It does not infer identity, intent, or sensitive personal attributes. It does not execute untrusted code or upload user media by default.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
