@@ -198,6 +198,8 @@ def main() -> int:
 
             predicted = _load_world_state(args.predictions)
             observed = _load_world_state(args.observations)
+            if predicted.timestamp_s != observed.timestamp_s:
+                raise ValueError("Prediction and observation snapshots must share a timestamp")
             report = evaluate_positions(predicted.objects, observed.objects)
             print(json.dumps(asdict(report), indent=2))
             return 0
