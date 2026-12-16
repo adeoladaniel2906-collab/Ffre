@@ -58,6 +58,8 @@ def test_yolo_detector_preprocesses_and_decodes_letterboxed_image() -> None:
     tensor = session.feed["images"]
     assert tensor.shape == (1, 3, 640, 640)
     assert tensor.dtype == np.float32
+    assert tensor[0, :, 0, 0] == pytest.approx([114 / 255] * 3)
+    assert tensor[0, :, 100, 100] == pytest.approx([0.0, 0.0, 0.0])
     assert len(detections) == 2
     assert detections[0].label == "ball"
     assert detections[0].bbox == BoundingBox2D(270, 190, 370, 290)
