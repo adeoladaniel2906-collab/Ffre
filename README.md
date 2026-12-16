@@ -92,3 +92,6 @@ The command streams one JSON record per processed frame, followed by a summary. 
 
 
 The pipeline also reports image-plane object centers, velocity, and acceleration in pixels and seconds. The first observation for a track has no velocity estimate, and acceleration appears after consecutive velocity estimates. These values are deliberately not presented as metres or world-space physics without camera calibration and scene-scale recovery.
+
+
+For calibrated setups, `RigidTransform3D` maps camera-local 3D points into a world coordinate frame and back. It validates a proper orthonormal rotation and metric translation. This is a pose transform, not an automatic camera-pose estimator; calibration data must come from a measured or calibrated setup.
