@@ -56,3 +56,19 @@ def test_track_timestamps_must_increase() -> None:
 
     with pytest.raises(ValueError, match="timestamps"):
         estimator.update((track(10, 2),))
+
+
+def test_expired_tracks_are_removed_from_estimator_history() -> None:
+    estimator = ImageKinematicsEstimator()
+    estimator.update((track(0, 0),))
+    assert len(estimator._history) == 1
+    estimator.update(())
+    assert estimator._history == {}
+
+
+def test_duplicate_track_ids_are_rejected() -> None:
+    import pytest
+
+    estimator = ImageKinematicsEstimator()
+    with pytest.raises(ValueError, match="unique"):
+        estimator.update((track(0, 0), track(10, 0)))
