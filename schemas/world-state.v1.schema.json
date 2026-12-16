@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ORACLE World State v1",
+  "type": "object",
+  "required": ["timestamp_s", "objects"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "default": 1
+    },
+    "timestamp_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["object_id", "label", "timestamp_s", "position_m"],
+        "properties": {
+          "object_id": {"type": "string", "minLength": 1},
+          "label": {"type": "string", "minLength": 1},
+          "timestamp_s": {"type": "number", "minimum": 0},
+          "position_m": {
+            "type": "array",
+            "items": {"type": "number"},
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "velocity_mps": {
+            "type": ["array", "null"],
+            "items": {"type": "number"},
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "acceleration_mps2": {
+            "type": ["array", "null"],
+            "items": {"type": "number"},
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 1
+          },
+          "coordinate_frame": {
+            "type": "string",
+            "minLength": 1,
+            "default": "world"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "default": {}
+    }
+  },
+  "additionalProperties": true
+}
