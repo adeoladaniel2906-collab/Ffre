@@ -28,7 +28,7 @@ ORACLE is a modular world-understanding and simulation system. It is designed to
 
 ## Current status
 
-The implemented foundation includes validated world-state contracts, optional video ingestion, an HSV perception baseline, a model-backed YOLOv8-style ONNX detector adapter, a streaming detection-and-tracking pipeline, image-plane and world-space kinematics, pinhole camera projection, calibrated rigid coordinate transforms, known-landmark camera-pose estimation, explicit-depth observation back-projection, constant-acceleration dynamics, sphere-plane simulation, sphere-sphere contact resolution, and prediction evaluation. The core remains dependency-free; OpenCV, NumPy, and ONNX Runtime are optional. Model weights and class labels must be supplied separately. Automatic camera calibration, monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
+The implemented foundation includes validated world-state contracts, optional video ingestion, HSV and YOLO-style ONNX detection, streaming tracking, image-plane and world-space kinematics, pinhole camera projection, multi-view intrinsic camera calibration, known-landmark camera-pose estimation, explicit-depth back-projection, deterministic motion and collision simulation, and prediction evaluation. The core remains dependency-free; OpenCV, NumPy, and ONNX Runtime are optional. Model weights and class labels must be supplied separately. Monocular depth recovery, robust crowded-scene tracking, and multi-body rigid-body physics remain future work.
 
 ## Development
 
@@ -57,6 +57,7 @@ src/oracle/
   video.py        # Optional OpenCV video ingestion
   camera.py       # Pinhole projection and calibrated frame transforms
   camera_calibration.py # Optional known-landmark extrinsic estimation
+  camera_calibration_intrinsics.py # Multi-view intrinsic calibration
   perception.py   # Detector contract and HSV baseline
   onnx_yolo.py    # Optional YOLOv8-style ONNX detector
   pipeline.py     # Streaming video-to-track pipeline
@@ -219,3 +220,23 @@ The command records both trajectories, pair-contact impulses, and all initial pa
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [MIT license](LICENSE)
+
+
+## Intrinsic camera calibration
+
+Calibrate a pinhole camera from several views of a target with known 3D point coordinates and measured image-corner coordinates:
+
+```python
+from oracle.camera_calibration_intrinsics import calibrate_camera_intrinsics
+
+result = calibrate_camera_intrinsics(
+    object_points_m,  # one sequence of metric 3D target points per view
+    image_points_px,  # matching measured pixel points per view
+    image_size_px=(1920, 1080),
+)
+print(result.camera.intrinsics)
+print(result.distortion_coefficients)
+print(result.reprojection_rmse_px)
+```
+
+Use at least three views with six or more matching points per view, and move/rotate the calibration target between views. The result includes focal lengths, principal point, distortion coefficients, and reprojection error. The current `CameraModel` is an ideal pinhole model: distortion coefficients are reported separately and are not automatically applied to projections or back-projections. Install OpenCV support with `pip install -e '.[vision]'`.
