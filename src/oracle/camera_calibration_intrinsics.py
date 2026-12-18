@@ -77,7 +77,7 @@ def calibrate_camera_intrinsics(
         if len(world_view) != len(pixel_view):
             raise ValueError(f"3D and 2D point counts differ in view {view_index}")
         if len(world_view) < 6:
-            raise ValueError(f"Each calibration view needs at least six points")
+            raise ValueError("Each calibration view needs at least six points")
 
         world_array = np.asarray(world_view, dtype=np.float32)
         pixel_array = np.asarray(pixel_view, dtype=np.float32)
