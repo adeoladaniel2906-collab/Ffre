@@ -183,3 +183,8 @@ The CLI exposes this pair experiment as `oracle simulate pair`, emitting both sa
 ## Intrinsic camera calibration
 
 `calibrate_camera_intrinsics` estimates pinhole intrinsics and lens-distortion coefficients from multiple views of corresponding metric 3D target points and measured image pixels. Each view must contain at least six correspondences, and at least three views are required. OpenCV performs the calibration; the adapter validates dimensions, correspondence counts, finite values, and image bounds before calling it. The result reports reprojection RMSE and preserves distortion coefficients separately. The current `CameraModel` remains an ideal pinhole model and does not apply lens-distortion correction, so callers must not discard or assume correction from those coefficients.
+
+
+## Lens-distortion-aware projection
+
+The optional `oracle.camera_distortion` adapter uses calibrated OpenCV distortion coefficients for forward projection and inverse pixel correction. Callers must pass coefficients explicitly, typically from `calibrate_camera_intrinsics`. The adapter provides distortion-aware observation back-projection into a known world frame, but still requires explicit optical depth and a known camera pose. This keeps lens correction separate from the dependency-free ideal pinhole model and prevents a calibration result from being mistaken for automatic depth recovery.
