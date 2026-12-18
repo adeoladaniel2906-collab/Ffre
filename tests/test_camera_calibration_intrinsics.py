@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
+from oracle.camera_calibration_intrinsics import calibrate_camera_intrinsics
+
 np = pytest.importorskip("numpy")
 cv2 = pytest.importorskip("cv2")
-
-from oracle.camera_calibration_intrinsics import calibrate_camera_intrinsics
 
 
 def calibration_views():
@@ -85,7 +85,11 @@ def test_rejects_mismatched_view_counts():
 def test_rejects_too_few_points_in_a_view():
     objects, pixels, image_size = calibration_views()
     with pytest.raises(ValueError, match="at least six points"):
-        calibrate_camera_intrinsics([objects[0][:5]] + objects[1:], [pixels[0][:5]] + pixels[1:], image_size)
+        calibrate_camera_intrinsics(
+            [objects[0][:5]] + objects[1:],
+            [pixels[0][:5]] + pixels[1:],
+            image_size,
+        )
 
 
 def test_rejects_non_finite_correspondences():
