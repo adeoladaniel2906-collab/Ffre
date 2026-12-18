@@ -193,11 +193,12 @@ estimate = estimate_camera_pose(
     object_points_world_m,
     image_points_px,
     camera_model,
+    distortion_coefficients=intrinsic_result.distortion_coefficients,
 )
 print(estimate.camera_to_world, estimate.reprojection_rmse_px)
 ```
 
-This estimates pose only. It does not estimate focal length or lens distortion, and the 3D landmark coordinates must be known in metres.
+This estimates pose only. It does not estimate focal length or lens distortion; pass the coefficients from intrinsic calibration to account for lens distortion. If omitted, zero distortion is assumed. The 3D landmark coordinates must be known in metres.
 
 
 The contact library also includes a frictionless sphere-sphere impulse solver with inverse-mass penetration correction. It conserves linear momentum for isolated pair collisions and supports a configurable restitution coefficient. Rotational motion, friction, and a general multi-body constraint solver are not implemented.
