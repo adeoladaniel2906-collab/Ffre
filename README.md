@@ -240,3 +240,8 @@ print(result.reprojection_rmse_px)
 ```
 
 Use at least three views with six or more matching points per view, and move/rotate the calibration target between views. The result includes focal lengths, principal point, distortion coefficients, and reprojection error. The current `CameraModel` is an ideal pinhole model: distortion coefficients are reported separately and are not automatically applied to projections or back-projections. Install OpenCV support with `pip install -e '.[vision]'`.
+
+
+### Distortion-aware camera geometry
+
+The optional `oracle.camera_distortion` adapter applies calibration distortion coefficients explicitly. Use `project_distorted` to model lens distortion, or `back_project_distorted` / `back_project_distorted_observation` to undistort measured pixels before metric back-projection. Pass the coefficients returned by `calibrate_camera_intrinsics`; do not silently discard them. These functions require the optional vision dependencies. The core `CameraModel` remains an ideal pinhole model, and depth must still be supplied as an explicit measurement.
