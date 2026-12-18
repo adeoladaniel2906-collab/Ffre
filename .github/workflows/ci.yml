@@ -43,3 +43,23 @@ jobs:
         run: pytest
       - name: Lint
         run: ruff check .
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install build tools
+        run: python -m pip install --upgrade build twine
+      - name: Build source and wheel distributions
+        run: python -m build
+      - name: Validate distribution metadata
+        run: python -m twine check dist/*
+      - name: Install wheel and smoke-test CLI
+        run: |
+          python -m pip install --no-deps dist/*.whl
+          oracle --help
