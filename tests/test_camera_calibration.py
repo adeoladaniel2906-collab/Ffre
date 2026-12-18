@@ -105,3 +105,57 @@ def test_pose_ransac_rejects_a_bad_landmark_correspondence(
 
     assert result.inlier_count == len(points) - 1
     assert result.reprojection_rmse_px < 1e-3
+
+
+
+def test_estimates_pose_with_calibrated_lens_distortion(camera: CameraModel) -> None:
+    import cv2
+    import numpy as np
+
+    points = np.asarray(landmarks(), dtype=np.float64)
+    intrinsics = camera.intrinsics
+    matrix = np.asarray(
+        [
+            [intrinsics.fx_px, 0.0, intrinsics.cx_px],
+            [0.0, intrinsics.fy_px, intrinsics.cy_px],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=np.float64,
+    )
+    distortion = (0.14, -0.06, 0.001, -0.002, 0.015)
+    projected, _ = cv2.projectPoints(
+        points,
+        np.zeros((3, 1), dtype=np.float64),
+        np.zeros((3, 1), dtype=np.float64),
+        matrix,
+        np.asarray(distortion, dtype=np.float64),
+    )
+
+    result = estimate_camera_pose(
+        tuple(tuple(float(value) for value in point) for point in points),
+        tuple(tuple(float(value) for value in point) for point in projected.reshape(-1, 2)),
+        camera,
+        distortion_coefficients=distortion,
+    )
+
+    assert result.inlier_count == len(points)
+    assert result.reprojection_rmse_px < 1e-3
+
+
+def test_pose_estimation_rejects_invalid_distortion_coefficients(
+    camera: CameraModel,
+) -> None:
+    with pytest.raises(ValueError, match="4, 5, 8, 12, or 14"):
+        estimate_camera_pose(
+            landmarks(),
+            tuple(camera.project(point) for point in landmarks()),
+            camera,
+            distortion_coefficients=(0.1, 0.2, 0.3),
+        )
+    with pytest.raises(ValueError, match="finite"):
+        estimate_camera_pose(
+            landmarks(),
+            tuple(camera.project(point) for point in landmarks()),
+            camera,
+            distortion_coefficients=(float("nan"), 0.0, 0.0, 0.0),
+        )

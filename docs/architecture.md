@@ -60,7 +60,7 @@ Estimation derives position, velocity, and uncertainty while preserving the sour
 
 ### Camera geometry
 
-The pinhole camera model projects camera-frame metric points into continuous pixel coordinates and back-projects pixels when optical depth is known. It does not yet estimate camera calibration or camera pose. A pixel alone does not determine metric depth.
+The pinhole camera model projects camera-frame metric points into continuous pixel coordinates and back-projects pixels when optical depth is known. Intrinsic calibration estimates focal lengths, principal point, and lens distortion from multiple views of a target with known metric geometry. Extrinsic pose estimation remains a separate operation using known world landmarks. A pixel alone does not determine metric depth.
 
 ### Contact mechanics
 
@@ -100,7 +100,7 @@ The current implementation provides validated domain contracts, optional video d
 
 ## Perception boundary
 
-Perception implementations consume decoded BGR frames and emit `ObjectObservation` values in pixel coordinates. The dependency-free `Detector` protocol keeps model-backed detectors replaceable. The initial optional HSV baseline uses configured colour bounds, external contours, a minimum area gate, and contour fill ratio. That score describes geometry only; it is not a calibrated probability or semantic identity. Detector output can feed the existing `FrameObservation` and tracker contracts. General object recognition, camera calibration, and 3D reconstruction remain separate future capabilities.
+Perception implementations consume decoded BGR frames and emit `ObjectObservation` values in pixel coordinates. The dependency-free `Detector` protocol keeps model-backed detectors replaceable. The initial optional HSV baseline uses configured colour bounds, external contours, a minimum area gate, and contour fill ratio. That score describes geometry only; it is not a calibrated probability or semantic identity. Detector output can feed the existing `FrameObservation` and tracker contracts. General object recognition, automatic semantic recognition and monocular 3D reconstruction remain separate future capabilities.
 
 
 ## Streaming perception pipeline
@@ -115,7 +115,7 @@ Perception implementations consume decoded BGR frames and emit `ObjectObservatio
 
 ## Coordinate-frame transforms
 
-`RigidTransform3D` maps camera-local points into the world frame using a proper orthonormal 3x3 rotation and a translation in metres. The inverse uses the rotation transpose. It rejects non-finite values, non-orthonormal matrices, and reflections. This provides a deterministic coordinate-frame conversion once extrinsics are known. `CameraModel.project_world` and `back_project_world` compose this pose with pinhole projection and depth-based back-projection. The system still does not estimate camera extrinsics or scene scale from footage.
+`RigidTransform3D` maps camera-local points into the world frame using a proper orthonormal 3x3 rotation and a translation in metres. The inverse uses the rotation transpose. It rejects non-finite values, non-orthonormal matrices, and reflections. This provides a deterministic coordinate-frame conversion once extrinsics are known. `CameraModel.project_world` and `back_project_world` compose this pose with pinhole projection and depth-based back-projection. The system does not estimate scene scale or depth from ordinary monocular footage.
 
 
 ## Coupled sphere-plane simulation
@@ -166,7 +166,7 @@ The external JSON contract is defined in `schemas/world-state.v1.schema.json`. C
 
 ## Camera extrinsic estimation
 
-`estimate_camera_pose` uses OpenCV PnP RANSAC to estimate a camera-to-world rigid transform from known metric 3D landmarks and corresponding image pixels. Intrinsics remain caller-supplied; lens distortion is currently assumed zero. The estimate reports inlier count and reprojection RMSE, and fails when too few reliable correspondences remain. It does not solve monocular scale or automatically calibrate the intrinsic matrix.
+`estimate_camera_pose` uses OpenCV PnP RANSAC to estimate a camera-to-world rigid transform from known metric 3D landmarks and corresponding image pixels. Intrinsics remain caller-supplied. Optional distortion coefficients from intrinsic calibration are applied during both RANSAC and reprojection evaluation; if omitted, zero distortion is assumed. The estimate reports inlier count and reprojection RMSE, and fails when too few reliable correspondences remain. It does not solve monocular scale or automatically calibrate the intrinsic matrix.
 
 
 ## Sphere-sphere contact
@@ -178,3 +178,13 @@ The external JSON contract is defined in `schemas/world-state.v1.schema.json`. C
 
 
 The CLI exposes this pair experiment as `oracle simulate pair`, emitting both sampled trajectories and the run parameters. It remains a two-sphere translational simulation; adding more bodies would require a broad-phase collision stage and iterative contact constraint solver rather than simply repeating pair calls in arbitrary order.
+
+
+## Intrinsic camera calibration
+
+`calibrate_camera_intrinsics` estimates pinhole intrinsics and lens-distortion coefficients from multiple views of corresponding metric 3D target points and measured image pixels. Each view must contain at least six correspondences, and at least three views are required. OpenCV performs the calibration; the adapter validates dimensions, correspondence counts, finite values, and image bounds before calling it. The result reports reprojection RMSE and preserves distortion coefficients separately. The current `CameraModel` remains an ideal pinhole model and does not apply lens-distortion correction, so callers must not discard or assume correction from those coefficients.
+
+
+## Lens-distortion-aware projection
+
+The optional `oracle.camera_distortion` adapter uses calibrated OpenCV distortion coefficients for forward projection and inverse pixel correction. Callers must pass coefficients explicitly, typically from `calibrate_camera_intrinsics`. The adapter provides distortion-aware observation back-projection into a known world frame, but still requires explicit optical depth and a known camera pose. This keeps lens correction separate from the dependency-free ideal pinhole model and prevents a calibration result from being mistaken for automatic depth recovery.

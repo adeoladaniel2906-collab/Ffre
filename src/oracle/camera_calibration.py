@@ -25,12 +25,15 @@ def estimate_camera_pose(
     reprojection_error_px: float = 4.0,
     confidence: float = 0.99,
     iterations: int = 1000,
+    distortion_coefficients: Sequence[float] | None = None,
 ) -> CameraPoseEstimate:
     """Estimate camera-to-world pose using known metric landmarks.
 
-    Intrinsic parameters are supplied by the camera model. OpenCV RANSAC
-    estimates only extrinsics; it does not calibrate focal length or distortion.
-    At least four reliable 3D/2D correspondences are required.
+    Intrinsic parameters are supplied by the camera model. Optional lens
+    distortion coefficients should come from intrinsic calibration; when
+    omitted, a zero-distortion pinhole camera is assumed. OpenCV RANSAC estimates
+    only extrinsics and does not calibrate focal length or distortion. At least
+    four reliable 3D/2D correspondences are required.
     """
     try:
         import cv2
@@ -70,7 +73,17 @@ def estimate_camera_pose(
         ],
         dtype=np.float64,
     )
-    distortion = np.zeros((5, 1), dtype=np.float64)
+    if distortion_coefficients is None:
+        distortion = np.zeros((5, 1), dtype=np.float64)
+    else:
+        if len(distortion_coefficients) not in {4, 5, 8, 12, 14}:
+            raise ValueError(
+                "Distortion coefficients must contain 4, 5, 8, 12, or 14 values"
+            )
+        distortion = np.asarray(distortion_coefficients, dtype=np.float64).reshape(-1, 1)
+        if not np.isfinite(distortion).all():
+            raise ValueError("Distortion coefficients must be finite")
+
     success, rotation_vector, translation_vector, inliers = cv2.solvePnPRansac(
         object_points,
         image_points,
